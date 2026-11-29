@@ -1,0 +1,69 @@
+From 8877ba712ba5fc3cd719b72acd7d03c34c5d42cc Mon Sep 17 00:00:00 2001
+From: shahed <jamshidalinezhadian@gmail.com>
+Date: Sun, 29 Nov 2026 23:20:00 +0330
+Subject: [PATCH 2/3] SystemUI: show Extreme charging on the lock screen
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+While the device's Extreme Charging Mode is on (global setting
+exynos_extreme_charging), the charging line on the lock screen reads
+"45% • Extreme charging" instead of the usual charging speed text, like
+Pixels do.
+---
+ packages/SystemUI/res/values/exynos7885_strings.xml   |  9 +++++++++
+ .../statusbar/KeyguardIndicationController.java       | 11 +++++++++++
+ 2 files changed, 20 insertions(+)
+ create mode 100644 packages/SystemUI/res/values/exynos7885_strings.xml
+
+diff --git a/packages/SystemUI/res/values/exynos7885_strings.xml b/packages/SystemUI/res/values/exynos7885_strings.xml
+new file mode 100644
+index 0000000..04c670c
+--- /dev/null
++++ b/packages/SystemUI/res/values/exynos7885_strings.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: The LineageOS Project
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <!-- Lock screen while Extreme Charging Mode is on. [CHAR LIMIT=50] -->
++    <string name="keyguard_plugged_in_extreme_charging"><xliff:g id="percentage">%s</xliff:g> • Extreme charging</string>
++</resources>
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/KeyguardIndicationController.java b/packages/SystemUI/src/com/android/systemui/statusbar/KeyguardIndicationController.java
+index 78b0da5..e8dd701 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/KeyguardIndicationController.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/KeyguardIndicationController.java
+@@ -73,6 +73,7 @@ import android.os.Message;
+ import android.os.RemoteException;
+ import android.os.UserHandle;
+ import android.os.UserManager;
++import android.provider.Settings;
+ import android.text.TextUtils;
+ import android.text.format.Formatter;
+ import android.util.Pair;
+@@ -154,6 +155,9 @@ import javax.inject.Inject;
+ @SysUISingleton
+ public class KeyguardIndicationController {
+ 
++    /** Global setting: 1 while Extreme Charging Mode is on. */
++    private static final String EXTREME_CHARGING = "exynos_extreme_charging";
++
+     public static final String TAG = "KeyguardIndication";
+     private static final boolean DEBUG_CHARGING_SPEED = false;
+ 
+@@ -1238,6 +1242,13 @@ public class KeyguardIndicationController {
+             String percentage = NumberFormat.getPercentInstance().format(mBatteryLevel / 100f);
+             return mContext.getResources().getString(
+                     R.string.keyguard_plugged_in_incompatible_charger, percentage);
++        } else if (mPowerPluggedIn && Settings.Global.getInt(mContext.getContentResolver(),
++                EXTREME_CHARGING, 0) == 1) {
++            // Extreme Charging Mode is on (the device's battery settings turn it on below
++            // 50% on a charger and off again at 50% or when unplugged).
++            String percentage = NumberFormat.getPercentInstance().format(mBatteryLevel / 100f);
++            return mContext.getResources().getString(
++                    R.string.keyguard_plugged_in_extreme_charging, percentage);
+         }
+ 
+         return computePowerChargingStringIndication();
