@@ -25,5 +25,15 @@ public class ExynosPartsApp extends Application {
                 PerfProfiles.confirmTrial();
             }
         }, new IntentFilter(Intent.ACTION_SHUTDOWN), Context.RECEIVER_EXPORTED);
+
+        // Every battery update: the battery health measurement and cycle count, and
+        // Extreme charging turning itself off at 50% or on unplugging.
+        registerReceiver(new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                BatteryHealth.onBattery(context, intent);
+                ExtremeCharging.onBattery(context, intent);
+            }
+        }, new IntentFilter(Intent.ACTION_BATTERY_CHANGED), Context.RECEIVER_EXPORTED);
     }
 }
