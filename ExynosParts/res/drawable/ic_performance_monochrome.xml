@@ -3,32 +3,24 @@
      SPDX-FileCopyrightText: The LineageOS Project
      SPDX-License-Identifier: Apache-2.0
 -->
-<!-- Performance app icon for themed icons: the dial and the bolt in one colour. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:translateX="4"
-        android:translateY="1">
-        <path
-            android:strokeColor="#FFFFFFFF"
-            android:strokeAlpha="0.35"
-            android:strokeWidth="7.5"
-            android:strokeLineCap="round"
-            android:pathData="M26.62,68.5 A27,27 0 1 1 73.38,68.5" />
-        <path
-            android:strokeColor="#FFFFFFFF"
-            android:strokeWidth="7.5"
-            android:strokeLineCap="round"
-            android:trimPathEnd="0.72"
-            android:pathData="M26.62,68.5 A27,27 0 1 1 73.38,68.5" />
-        <path
-            android:strokeColor="#FFFFFFFF"
-            android:strokeWidth="4"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round"
-            android:pathData="M51.8,45.5 l-4.4,7.6 h6 l-4.4,7.6" />
-    </group>
+    <path
+        android:pathData="M37,74V61a3.5,3.5 0,0 1,7 0V74z"
+        android:fillColor="@android:color/white" />
+    <path
+        android:pathData="M50.5,74V52a3.5,3.5 0,0 1,7 0V74z"
+        android:fillColor="@android:color/white" />
+    <path
+        android:pathData="M64,74V43a3.5,3.5 0,0 1,7 0V74z"
+        android:fillColor="@android:color/white" />
+    <path
+        android:pathData="M37,49 L50,41 L56,44.5 L71,35"
+        android:strokeColor="@android:color/white"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>

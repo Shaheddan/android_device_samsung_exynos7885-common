@@ -8,6 +8,8 @@
 -->
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <org.lineageos.settings.exynos.VolteHeroPreference
+        android:key="volte_hero" />
     <com.android.settingslib.widget.TopIntroPreference
         android:key="volte_intro"
         android:title="@string/volte_intro" />

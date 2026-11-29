@@ -13,3 +13,7 @@ allow system_app sysfs_gpu:file r_file_perms;
 
 # Performance > Memory shows how much zram holds and what went to storage (mm_stat, bd_stat).
 r_dir_file(system_app, sysfs_zram)
+
+# Battery health and Extreme charging read the battery driver's values (current, design
+# capacity, the fuel gauge's state of health).
+allow system_app sysfs_battery:file r_file_perms;

@@ -5,7 +5,7 @@
 -->
 <resources>
     <string name="app_title">Exynos Parts</string>
-    <string name="charging_title">Charging</string>
+    <string name="charging_title">Charging optimisation</string>
 
     <!-- Page layout -->
     <string name="charging_intro">Choose how your phone charges: run it straight from the charger, stop at a level, or finish charging on a schedule.</string>
@@ -85,6 +85,7 @@
     <string name="perf_active_label">Active profile</string>
     <string name="perf_since_restart">Since the last restart</string>
     <string name="perf_after_restart">%1$s after a restart</string>
+    <string name="perf_starts_after_restart">Starts after a restart</string>
     <string name="perf_fell_back_status">%1$s was turned off</string>
     <string name="perf_live_hint">Live clock speeds, updated every second</string>
     <string name="perf_little">Little cores</string>
@@ -239,4 +240,70 @@
     <string name="lockscreen_restart_on">Vector and NeoZygisk start with the phone. After the restart, CaveArt is switched on for System UI by itself.</string>
     <string name="lockscreen_restart_off">The modules this switch added are removed while the phone restarts.</string>
     <string name="lockscreen_footer">Needs KernelSU-Next, with its manager opened at least once. CaveArt is made for Android 16 and 17; if System UI keeps crashing, turn this off. Modules you had installed yourself stay when you turn it off.\n\nCaveArt by shinichi-c. Vector and NeoZygisk by JingMatrix (GPL-3.0).</string>
+
+    <!-- Settings > Battery > Battery health -->
+    <string name="health_title">Battery health</string>
+    <string name="health_capacity">Battery capacity</string>
+    <string name="health_tips">Battery health tips</string>
+    <string name="health_tips_body" formatted="false">Keep it cool. Heat wears a battery fastest, so take the case off for long gaming or charging sessions.\n\nDon\'t keep it full. Charging optimisation can stop at 80%, so the battery spends less time at 100%.\n\nStore it half charged. If you put the phone away for weeks, leave it at around 50%.</string>
+    <string name="health_footer">Battery health is read from the battery and from Samsung\'s saved measurements, not estimated from the battery\'s age.</string>
+    <string name="health_normal">Normal</string>
+    <string name="health_reduced">Reduced</string>
+    <string name="health_replace">Replacement recommended</string>
+    <string name="health_normal_body">Your battery is working normally.</string>
+    <string name="health_reduced_body">Your battery holds noticeably less charge than when it was new.</string>
+    <string name="health_replace_body">Your battery has lost a lot of its capacity. A new one would last much longer.</string>
+    <string name="health_holds">It holds %1$d%% of the charge it held when new.</string>
+    <string name="health_unknown">Not measured yet</string>
+    <string name="health_unknown_body" formatted="false">There is no saved measurement of this battery yet. The phone measures it by itself the next time you charge from 30% or less to full in one go.</string>
+    <string name="health_src_phone">Measured by this phone on %1$s: %2$s mAh of the %3$s mAh it held when new.</string>
+    <string name="health_src_samsung">Compared to when it was new. Last measured by Samsung\'s battery software on %1$s.</string>
+    <string name="health_src_gauge">Reported by the battery\'s fuel gauge.</string>
+    <string name="health_how_measured" formatted="false">The phone measures it again by itself whenever you charge from 30% or less to full in one go.</string>
+    <string name="health_measuring">Measuring now, from %1$d%%: keep the phone on the charger until it is full.</string>
+    <string name="health_cycles">Charge cycles</string>
+    <string name="health_cycles_value">%1$d by %2$s\n+ %3$s counted since</string>
+    <string name="health_cycles_rom">%1$s since %2$s</string>
+    <string name="health_made">Made</string>
+    <string name="health_cables">Charger connections</string>
+    <string name="health_design">Capacity when new</string>
+    <string name="health_mah">%1$s mAh</string>
+    <string name="health_summary">%1$s · %2$d%% capacity</string>
+    <string name="health_summary_unknown">Not measured yet</string>
+
+    <!-- Settings > Battery > Extreme Charging Mode -->
+    <string name="extreme_title">Extreme Charging Mode</string>
+    <string name="extreme_about" formatted="false">When your battery is below 50%, you can turn on Extreme Charging Mode to temporarily pause background activity like app updates for a faster charge. You\'ll still receive calls, texts and notifications.</string>
+    <string name="extreme_turn_on">Turn on now</string>
+    <string name="extreme_turn_off">Turn off</string>
+    <string name="extreme_state_on">On · increasing your charging speed</string>
+    <string name="extreme_state_ready" formatted="false">Ready while your battery is below 50%</string>
+    <string name="extreme_need_charger">Connect a charger to use it</string>
+    <string name="extreme_need_no_bypass">Turn off Bypass now first</string>
+    <string name="extreme_need_below" formatted="false">Only available when the battery is below 50%</string>
+    <string name="extreme_what">What changes while it\'s on</string>
+    <string name="extreme_what_body" formatted="false">· App updates, backups, syncs and other background jobs wait until it turns off.\n· Calls, texts and notifications keep coming in.\n· Fast charging stays exactly as you set it: it is never switched to slow.\n· It turns itself off at 50%, when you unplug, or when Bypass now goes on.</string>
+    <string name="extreme_tile_add">Add to Quick Settings</string>
+    <string name="extreme_tile_add_summary">Turn it on from the notification shade while charging</string>
+    <string name="extreme_footer">For the best results, use a Samsung fast charger. The phone keeps watching the battery temperature and keeps the battery within a safe range.</string>
+    <string name="extreme_tile">Extreme charging</string>
+    <string name="extreme_tile_on">On</string>
+    <string name="extreme_tile_off">Off</string>
+    <string name="extreme_tile_unavailable" formatted="false">Below 50% on a charger</string>
+    <string name="extreme_tile_bypass">Bypass now is on</string>
+    <string name="extreme_summary_on">On · increasing your charging speed</string>
+    <string name="extreme_summary_off">Increase your charging speed</string>
+
+    <!-- Summaries of the Battery page entries -->
+    <string name="chg_summary_bypass">Bypass now</string>
+    <string name="chg_summary_off">Off</string>
+    <string name="chg_summary_limit">Limit to %1$d%%</string>
+    <string name="chg_summary_auto">Automatic schedule</string>
+    <string name="chg_summary_custom">Custom schedule</string>
+
+    <!-- VoLTE hero -->
+    <string name="volte_hero_on">4G calling is allowed</string>
+    <string name="volte_hero_off">4G calling is off</string>
+    <string name="volte_hero_on_summary">Calls use VoLTE once your SIM registers for it</string>
+    <string name="volte_hero_off_summary">Calls use 2G / 3G</string>
 </resources>
