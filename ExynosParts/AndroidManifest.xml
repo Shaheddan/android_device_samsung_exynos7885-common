@@ -109,6 +109,49 @@
                 android:resource="@string/lockscreen_tile_summary" />
         </activity>
 
+        <!-- Settings > Battery > Battery health (the Settings patch adds the entry). -->
+        <activity
+            android:name=".BatteryHealthActivity"
+            android:label="@string/health_title"
+            android:theme="@style/Theme.Performance"
+            android:enableOnBackInvokedCallback="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.lineageos.settings.action.BATTERY_HEALTH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Settings > Battery > Extreme Charging Mode (the Settings patch adds the entry). -->
+        <activity
+            android:name=".ExtremeChargingActivity"
+            android:label="@string/extreme_title"
+            android:theme="@style/Theme.Performance"
+            android:enableOnBackInvokedCallback="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.lineageos.settings.action.EXTREME_CHARGING" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".ExtremeChargingTile"
+            android:label="@string/extreme_tile"
+            android:icon="@drawable/ic_qs_extreme"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Summaries of the Battery health, Extreme charging and Charging entries. -->
+        <provider
+            android:name=".BatterySummaryProvider"
+            android:authorities="org.lineageos.settings.exynos.battery"
+            android:exported="true" />
+
         <provider
             android:name=".PerfSummaryProvider"
             android:authorities="org.lineageos.settings.exynos.performance"

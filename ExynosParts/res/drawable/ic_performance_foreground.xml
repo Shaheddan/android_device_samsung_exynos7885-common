@@ -3,34 +3,34 @@
      SPDX-FileCopyrightText: The LineageOS Project
      SPDX-License-Identifier: Apache-2.0
 -->
-<!-- Performance app icon: a speed dial around a turning "cookie" shape with a bolt. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:translateX="4"
-        android:translateY="1">
-        <path
-            android:strokeColor="#47FFFFFF"
-            android:strokeWidth="7.5"
-            android:strokeLineCap="round"
-            android:pathData="M26.62,68.5 A27,27 0 1 1 73.38,68.5" />
-        <path
-            android:strokeColor="@android:color/system_accent3_100"
-            android:strokeWidth="7.5"
-            android:strokeLineCap="round"
-            android:trimPathEnd="0.72"
-            android:pathData="M26.62,68.5 A27,27 0 1 1 73.38,68.5" />
-        <path
-            android:fillColor="@android:color/system_accent1_100"
-            android:pathData="M50.00,37.50 L51.31,38.00 L52.43,39.21 L53.35,40.50 L54.28,41.25 L55.47,41.27 L57.00,40.88 L58.64,40.66 L59.96,41.13 L60.65,42.35 L60.72,44.00 L60.60,45.58 L60.83,46.75 L61.73,47.53 L63.16,48.21 L64.55,49.10 L65.26,50.31 L65.00,51.69 L64.00,53.00 L62.89,54.13 L62.31,55.17 L62.50,56.35 L63.16,57.79 L63.65,59.36 L63.42,60.75 L62.34,61.64 L60.72,62.00 L59.15,62.15 L58.03,62.58 L57.42,63.60 L57.00,65.12 L56.36,66.65 L55.30,67.57 L53.90,67.55 L52.43,66.79 L51.13,65.89 L50.00,65.50 L48.87,65.89 L47.57,66.79 L46.10,67.55 L44.70,67.57 L43.64,66.65 L43.00,65.12 L42.58,63.60 L41.97,62.58 L40.85,62.15 L39.28,62.00 L37.66,61.64 L36.58,60.75 L36.35,59.36 L36.84,57.79 L37.50,56.35 L37.69,55.17 L37.11,54.13 L36.00,53.00 L35.00,51.69 L34.74,50.31 L35.45,49.10 L36.84,48.21 L38.27,47.53 L39.17,46.75 L39.40,45.58 L39.28,44.00 L39.35,42.35 L40.04,41.13 L41.36,40.66 L43.00,40.88 L44.53,41.27 L45.72,41.25 L46.65,40.50 L47.57,39.21 L48.69,38.00 Z" />
-        <path
-            android:strokeColor="@android:color/system_accent1_900"
-            android:strokeWidth="3.2"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round"
-            android:pathData="M51.8,45.5 l-4.4,7.6 h6 l-4.4,7.6" />
-    </group>
+    <path
+        android:pathData="M84.00,54.00 L83.58,55.94 L82.46,57.75 L80.96,59.36 L79.52,60.84 L78.47,62.31 L77.98,63.93 L77.98,65.82 L78.16,67.95 L78.17,70.15 L77.67,72.17 L76.52,73.75 L74.78,74.78 L72.67,75.28 L70.50,75.50 L68.53,75.75 L66.90,76.34 L65.57,77.46 L64.37,79.03 L63.10,80.81 L61.61,82.38 L59.84,83.38 L57.89,83.58 L55.90,83.00 L54.00,81.90 L52.25,80.68 L50.61,79.74 L48.96,79.34 L47.16,79.52 L45.16,80.03 L43.02,80.52 L40.89,80.59 L39.00,79.98 L37.53,78.65 L36.53,76.77 L35.87,74.67 L35.32,72.68 L34.57,71.04 L33.40,69.80 L31.77,68.85 L29.84,67.95 L27.93,66.86 L26.43,65.42 L25.63,63.63 L25.62,61.61 L26.23,59.52 L27.14,57.54 L27.90,55.71 L28.20,54.00 L27.90,52.29 L27.14,50.46 L26.23,48.48 L25.62,46.39 L25.63,44.37 L26.43,42.58 L27.93,41.14 L29.84,40.05 L31.77,39.15 L33.40,38.20 L34.57,36.96 L35.32,35.32 L35.87,33.33 L36.53,31.23 L37.53,29.35 L39.00,28.02 L40.89,27.41 L43.02,27.48 L45.16,27.97 L47.16,28.48 L48.96,28.66 L50.61,28.26 L52.25,27.32 L54.00,26.10 L55.90,25.00 L57.89,24.42 L59.84,24.62 L61.61,25.62 L63.10,27.19 L64.37,28.97 L65.57,30.54 L66.90,31.66 L68.53,32.25 L70.50,32.50 L72.67,32.72 L74.78,33.22 L76.52,34.25 L77.67,35.83 L78.17,37.85 L78.16,40.05 L77.98,42.18 L77.98,44.07 L78.47,45.69 L79.52,47.16 L80.96,48.64 L82.46,50.25 L83.58,52.06 Z"
+        android:fillColor="@android:color/system_accent1_100" />
+    <path
+        android:pathData="M38,64a16,16 0,1 1,32 0"
+        android:strokeColor="@android:color/system_accent1_800"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeAlpha="0.3" />
+    <path
+        android:pathData="M38,64a16,16 0,0 1,26 -12.5"
+        android:strokeColor="@android:color/system_accent1_800"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M54,64 L62.5,51.5"
+        android:strokeColor="@android:color/system_accent1_900"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M50.5,64a3.5,3.5 0,1 0,7 0a3.5,3.5 0,1 0,-7 0"
+        android:fillColor="@android:color/system_accent1_900" />
 </vector>

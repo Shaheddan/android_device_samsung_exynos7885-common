@@ -66,8 +66,6 @@ public class ChargingStatusPreference extends Preference {
                 : ExynosStyle.secondaryContainerHigh(c);
         final int fill = mLow ? ExynosStyle.error(c) : ExynosStyle.primary(c);
         final int glyph = mLow ? ExynosStyle.onError(c) : ExynosStyle.onPrimary(c);
-        // The back wave is the fill colour at half strength over the empty track.
-        final int wave = (fill & 0x00FFFFFF) | 0x80000000;
 
         final GradientDrawable card = new GradientDrawable();
         card.setCornerRadius(ExynosStyle.dp(c, 32));
@@ -76,7 +74,21 @@ public class ChargingStatusPreference extends Preference {
 
         final BatteryAnimationView battery =
                 (BatteryAnimationView) holder.findViewById(R.id.battery_view);
-        battery.setColors(track, fill, wave, glyph, ExynosStyle.primary(c));
+        // The badge stands out from the card: secondary on the bypass (primary) card.
+        battery.setColors(track, fill,
+                active ? ExynosStyle.secondaryContainer(c) : ExynosStyle.primaryContainer(c),
+                active ? ExynosStyle.onSecondaryContainer(c) : ExynosStyle.onPrimaryContainer(c),
+                cardColor);
+        // Android 17 marks the charge limit on the battery.
+        int limit = -1;
+        if (Ver.SEVENTEEN && !BypassService.isBypassNow(c)) {
+            final ChargingEngine engine = new ChargingEngine(c);
+            if (engine.isControlSupported() && engine.isEnabled()
+                    && engine.getMode() == ChargingEngine.MODE_LIMIT) {
+                limit = engine.getLimit();
+            }
+        }
+        battery.setLimitMark(limit);
         battery.setBattery(mState, mPercent);
 
         final TextView chip = (TextView) holder.findViewById(R.id.status_chip);

@@ -10,6 +10,11 @@ import android.animation.TimeInterpolator;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Shader;
+import android.graphics.SweepGradient;
+import android.graphics.Typeface;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -89,6 +94,27 @@ final class PerfWidgets {
         return p;
     }
 
+    /** A squircle (superellipse, n = 4.2): the Android 17 icon shape. */
+    static Path squircle(float cx, float cy, float r) {
+        final Path p = new Path();
+        final int steps = 120;
+        for (int i = 0; i <= steps; i++) {
+            final double a = i * 2 * Math.PI / steps, c = Math.cos(a), s = Math.sin(a);
+            final float x = (float) (cx + r * Math.signum(c) * Math.pow(Math.abs(c), 2 / 4.2));
+            final float y = (float) (cy + r * Math.signum(s) * Math.pow(Math.abs(s), 2 / 4.2));
+            if (i == 0) p.moveTo(x, y); else p.lineTo(x, y);
+        }
+        p.close();
+        return p;
+    }
+
+    static int mix(int a, int b, float k) {
+        k = Math.max(0f, Math.min(1f, k));
+        final int ar = Color.red(a), ag = Color.green(a), ab = Color.blue(a), aa = Color.alpha(a);
+        return Color.argb(Math.round(aa + (Color.alpha(b) - aa) * k), Math.round(ar + (Color.red(b) - ar) * k),
+                Math.round(ag + (Color.green(b) - ag) * k), Math.round(ab + (Color.blue(b) - ab) * k));
+    }
+
     /** False when "Remove animations" is on. */
     static boolean motionOn() {
         return ValueAnimator.areAnimatorsEnabled();
@@ -160,19 +186,26 @@ final class PerfWidgets {
     // ---------------------------------------------------------------------------------
 
     /**
-     * Leading icon of a profile row: a rounded square that, once the row is selected,
-     * spins away and gives way to a cookie shape (spinning slowly for a normal profile).
+     * Leading icon of a profile or memory row.
+     *
+     * Android 16: a rounded square that, once the row is selected, spins away and gives way
+     * to a cookie shape (spinning slowly for a profile), with a solid symbol on it.
+     * Android 17: a squircle that, once selected, turns into a primary-to-tertiary squircle
+     * with a quarter turn and a little overshoot, with a two-tone symbol on it.
      */
     static final class LeadIcon extends View {
         private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint mIconPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint mGlyphPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF mRect = new RectF();
         private final ArgbEvaluator mArgb = new ArgbEvaluator();
         private Path mIcon;
-        private Path mCookie;
-        private float mProgress;     // 0 = square, 1 = cookie
+        private String mGlyph;
+        private Path mCookie, mSquircle;
+        private LinearGradient mGradient;
+        private float mProgress;     // 0 = square, 1 = cookie / gradient squircle
         private boolean mSelected, mSpin;
-        private int mSquare, mShape, mIconOff, mIconOn;
+        private int mSquare, mShape, mShape2, mIconOff, mAccentOff, mIconOn;
         private ValueAnimator mMorph, mLoop;
 
         LeadIcon(Context c) {
@@ -183,23 +216,56 @@ final class PerfWidgets {
             mLoop = loop(this, 16000);
         }
 
+        /** A plain stroke icon (24x24 path data). */
         void setIcon(String data) {
             mIcon = PathParser.createPathFromPathData(data);
+            mGlyph = null;
             invalidate();
         }
 
-        /** square: colour when not selected; shape: the cookie; icon colours off and on it. */
+        /** One of the symbols in Glyphs (a profile id, "apps:...", "zram:..", "wb:.."). */
+        void setGlyph(String id) {
+            if (!Glyphs.has(id)) return;
+            mGlyph = id;
+            mIcon = null;
+            invalidate();
+        }
+
+        /** square: colour when not selected; shape: the selected shape; icon colours off and on it. */
         void setColors(int square, int shape, int iconOff, int iconOn) {
+            setColors(square, shape, shape, iconOff, iconOff, iconOn);
+        }
+
+        /** Android 17: the selected squircle blends shape into shape2; accentOff: the symbol's second colour. */
+        void setColors(int square, int shape, int shape2, int iconOff, int accentOff, int iconOn) {
             mSquare = square;
             mShape = shape;
+            mShape2 = shape2;
             mIconOff = iconOff;
+            mAccentOff = accentOff;
             mIconOn = iconOn;
+            mGradient = null;
             invalidate();
         }
 
         void setSpin(boolean spin) {
             mSpin = spin;
             updateLoop();
+        }
+
+        /** Replays the selected shape's entrance (the hero shows a newly chosen profile). */
+        void pop() {
+            if (!mSelected || !motionOn()) return;
+            if (mMorph != null) mMorph.cancel();
+            mProgress = 0.35f;
+            mMorph = ValueAnimator.ofFloat(mProgress, 1f);
+            mMorph.setDuration(600);
+            mMorph.setInterpolator(SPRING);
+            mMorph.addUpdateListener(a -> {
+                mProgress = (float) a.getAnimatedValue();
+                invalidate();
+            });
+            mMorph.start();
         }
 
         void setSelectedShape(boolean selected, boolean animated) {
@@ -229,7 +295,7 @@ final class PerfWidgets {
         }
 
         private void updateLoop() {
-            if (mSelected && mSpin && isAttachedToWindow() && motionOn()) {
+            if (mSelected && mSpin && !Ver.SEVENTEEN && isAttachedToWindow() && motionOn()) {
                 if (!mLoop.isStarted()) mLoop.start();
             } else {
                 mLoop.cancel();
@@ -252,6 +318,8 @@ final class PerfWidgets {
         protected void onSizeChanged(int w, int h, int ow, int oh) {
             final float r = Math.min(w, h) / 2f;
             mCookie = cookie(9, r * 0.86f, r * 0.095f, w / 2f, h / 2f);
+            mSquircle = squircle(w / 2f, h / 2f, r * 0.96f);
+            mGradient = null;
         }
 
         @Override
@@ -259,39 +327,72 @@ final class PerfWidgets {
             final float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f;
             final float p = Math.max(0f, mProgress);
             final float sq = Math.min(1f, p);
+            int cut;
 
-            // The square shrinks and turns away.
-            if (sq < 1f) {
-                canvas.save();
-                final float s = 1f - 0.6f * sq;
-                canvas.rotate(45f * sq, cx, cy);
-                canvas.scale(s, s, cx, cy);
-                mPaint.setColor(mSquare);
-                mPaint.setAlpha(Math.round(255 * (1f - sq)));
-                final float rad = w / 3f;
-                mRect.set(0, 0, w, h);
-                canvas.drawRoundRect(mRect, rad, rad, mPaint);
-                canvas.restore();
+            if (Ver.SEVENTEEN) {
+                if (sq < 1f && mSquircle != null) {
+                    mPaint.setShader(null);
+                    mPaint.setColor(mSquare);
+                    mPaint.setAlpha(Math.round(255 * (1f - sq)));
+                    canvas.drawPath(mSquircle, mPaint);
+                }
+                if (p > 0f && mSquircle != null) {
+                    if (mGradient == null) {
+                        mGradient = new LinearGradient(0, 0, w, h, mShape, mShape2, Shader.TileMode.CLAMP);
+                    }
+                    canvas.save();
+                    canvas.rotate(-90f * (1f - p), cx, cy);
+                    final float s = 0.7f + 0.3f * p;
+                    canvas.scale(s, s, cx, cy);
+                    mPaint.setColor(Color.WHITE);
+                    mPaint.setShader(mGradient);
+                    mPaint.setAlpha(Math.round(255 * Math.min(1f, p * 1.6f)));
+                    canvas.drawPath(mSquircle, mPaint);
+                    mPaint.setShader(null);
+                    canvas.restore();
+                }
+                cut = mix(mSquare, mShape, sq);
+            } else {
+                // The square shrinks and turns away.
+                if (sq < 1f) {
+                    canvas.save();
+                    final float s = 1f - 0.6f * sq;
+                    canvas.rotate(45f * sq, cx, cy);
+                    canvas.scale(s, s, cx, cy);
+                    mPaint.setColor(mSquare);
+                    mPaint.setAlpha(Math.round(255 * (1f - sq)));
+                    final float rad = w / 3f;
+                    mRect.set(0, 0, w, h);
+                    canvas.drawRoundRect(mRect, rad, rad, mPaint);
+                    canvas.restore();
+                }
+                // The cookie grows in, overshooting a little.
+                if (p > 0f && mCookie != null) {
+                    canvas.save();
+                    final float spin = mLoop.isStarted() ? 360f * (float) mLoop.getAnimatedValue() : 0f;
+                    canvas.rotate(-90f * (1f - Math.min(1f, p)) + spin, cx, cy);
+                    canvas.scale(p, p, cx, cy);
+                    mPaint.setColor(mShape);
+                    mPaint.setAlpha(Math.round(255 * Math.min(1f, p * 1.5f)));
+                    canvas.drawPath(mCookie, mPaint);
+                    canvas.restore();
+                }
+                cut = sq > 0.5f ? mShape : mSquare;
             }
-            // The cookie grows in, overshooting a little.
-            if (p > 0f && mCookie != null) {
-                canvas.save();
-                final float spin = mLoop.isStarted() ? 360f * (float) mLoop.getAnimatedValue() : 0f;
-                canvas.rotate(-90f * (1f - Math.min(1f, p)) + spin, cx, cy);
-                canvas.scale(p, p, cx, cy);
-                mPaint.setColor(mShape);
-                mPaint.setAlpha(Math.round(255 * Math.min(1f, p * 1.5f)));
-                canvas.drawPath(mCookie, mPaint);
-                canvas.restore();
-            }
-            if (mIcon != null) {
+
+            final int fg = (int) mArgb.evaluate(sq, mIconOff, mIconOn);
+            if (mGlyph != null) {
+                final float size = w * 0.625f;
+                Glyphs.draw(canvas, mGlyph, cx - size / 2f, cy - size / 2f, size, fg,
+                        (int) mArgb.evaluate(sq, mAccentOff, mIconOn), cut, mGlyphPaint);
+            } else if (mIcon != null) {
                 final float size = w / 2f;
                 final float s = size / 24f;
                 canvas.save();
                 canvas.translate(cx - size / 2f, cy - size / 2f);
                 canvas.scale(s, s);
                 mIconPaint.setStrokeWidth(2f);
-                mIconPaint.setColor((int) mArgb.evaluate(Math.min(1f, sq), mIconOff, mIconOn));
+                mIconPaint.setColor(fg);
                 canvas.drawPath(mIcon, mIconPaint);
                 canvas.restore();
             }
@@ -301,44 +402,36 @@ final class PerfWidgets {
     // ---------------------------------------------------------------------------------
 
     /**
-     * The speed dial of the hero card: a 240 degree arc with one tick per profile, filled
-     * up to the active one, a ring on the profile waiting for a restart, and the active
-     * profile's icon on a slowly turning shape in the middle.
+     * The Android 16 speed dial of the hero card: a 240 degree track and, over it, a wavy arc
+     * up to the chosen profile's level, ending in a dot; in the middle the chosen profile's
+     * symbol on a slowly turning cookie. A newly chosen profile's symbol pops in.
      */
     static final class Gauge extends View {
         private static final float VW = 200f, VH = 172f, CX = 100f, CY = 100f, R = 76f;
         private static final float START = 150f, SWEEP = 240f;
+        private static final int WAVES = 22;
 
         private final Paint mTrack = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint mArc = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint mDot = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint mRing = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint mFill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint mIconPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF mOval = new RectF(CX - R, CY - R, CX + R, CY + R);
-        private final Path mSunny = cookie(12, 31f, 2.6f, CX, CY);
-        private Path mIcon;
-        private float mFrac, mRingAlpha;
-        private int mLevel, mPending = -1;
+        private final Paint mGlyphPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path mWave = new Path();
+        private final Path mCookie = cookie(9, 40f, 3.4f, CX, CY);
+        private String mGlyph;
+        private float mFrac, mPop = 1f;
         private boolean mOc;
         private int mOnContainer, mPrimary, mError, mOnPrimary, mOnError;
-        private ValueAnimator mFracAnim, mRingAnim;
+        private ValueAnimator mFracAnim, mPopAnim;
         private final ValueAnimator mLoop;
 
         Gauge(Context c) {
             super(c);
-            mTrack.setStyle(Paint.Style.STROKE);
-            mTrack.setStrokeCap(Paint.Cap.ROUND);
-            mTrack.setStrokeWidth(14f);
-            mArc.setStyle(Paint.Style.STROKE);
-            mArc.setStrokeCap(Paint.Cap.ROUND);
-            mArc.setStrokeWidth(14f);
-            mRing.setStyle(Paint.Style.STROKE);
-            mRing.setStrokeWidth(3f);
-            mIconPaint.setStyle(Paint.Style.STROKE);
-            mIconPaint.setStrokeCap(Paint.Cap.ROUND);
-            mIconPaint.setStrokeJoin(Paint.Join.ROUND);
-            mIconPaint.setStrokeWidth(2f);
+            for (Paint p : new Paint[] {mTrack, mArc}) {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeCap(Paint.Cap.ROUND);
+                p.setStrokeJoin(Paint.Join.ROUND);
+                p.setStrokeWidth(12f);
+            }
             mLoop = loop(this, 18000);
         }
 
@@ -351,11 +444,11 @@ final class PerfWidgets {
             invalidate();
         }
 
-        /** level 0..6; pending: the level after a restart, or -1. */
-        void setLevel(int level, boolean oc, String icon, int pending, boolean animated) {
-            mLevel = level;
+        /** level 0..6 of the chosen profile, its symbol (Glyphs id). */
+        void setLevel(int level, boolean oc, String glyph, boolean animated) {
             mOc = oc;
-            mIcon = PathParser.createPathFromPathData(icon);
+            final boolean newGlyph = mGlyph != null && !mGlyph.equals(glyph);
+            mGlyph = glyph;
             final float target = (level + 0.6f) / 6.6f;
             if (mFracAnim != null) mFracAnim.cancel();
             if (animated && motionOn()) {
@@ -370,26 +463,23 @@ final class PerfWidgets {
             } else {
                 mFrac = target;
             }
-            final boolean show = pending >= 0 && pending != level;
-            if (show) mPending = pending;
-            if (mRingAnim != null) mRingAnim.cancel();
-            if (animated && motionOn()) {
-                mRingAnim = ValueAnimator.ofFloat(mRingAlpha, show ? 1f : 0f);
-                mRingAnim.setDuration(300);
-                mRingAnim.addUpdateListener(a -> {
-                    mRingAlpha = (float) a.getAnimatedValue();
+            if (newGlyph && animated && motionOn()) {
+                if (mPopAnim != null) mPopAnim.cancel();
+                mPopAnim = ValueAnimator.ofFloat(0f, 1f);
+                mPopAnim.setDuration(650);
+                mPopAnim.setInterpolator(SPRING);
+                mPopAnim.addUpdateListener(a -> {
+                    mPop = (float) a.getAnimatedValue();
                     invalidate();
                 });
-                mRingAnim.start();
-            } else {
-                mRingAlpha = show ? 1f : 0f;
+                mPopAnim.start();
             }
             updateLoop();
             invalidate();
         }
 
         private void updateLoop() {
-            if (mLevel > 0 && isAttachedToWindow() && motionOn()) {
+            if (isAttachedToWindow() && motionOn()) {
                 if (!mLoop.isStarted()) mLoop.start();
             } else {
                 mLoop.cancel();
@@ -414,55 +504,143 @@ final class PerfWidgets {
             setMeasuredDimension(w, Math.round(w * VH / VW));
         }
 
-        private float tickX(int level, float r) {
-            return CX + r * (float) Math.cos(Math.toRadians(START + 40f * level));
+        @Override
+        protected void onDraw(Canvas canvas) {
+            final float s = getWidth() / VW;
+            final float t = mLoop.isStarted() ? (float) mLoop.getAnimatedValue() : 0f;
+            canvas.save();
+            canvas.scale(s, s);
+            final int accent = mOc ? mError : mPrimary;
+            final float frac = Math.max(0.02f, Math.min(1.06f, mFrac));
+            final float end = SWEEP * frac;
+
+            // The rest of the track, a small gap after the wave, and a dot at its end.
+            mTrack.setColor(withAlpha(mOnContainer, 0.16f));
+            if (end + 8f < SWEEP) canvas.drawArc(CX - R, CY - R, CX + R, CY + R, START + end + 8f,
+                    SWEEP - end - 8f, false, mTrack);
+            mFill.setColor(accent);
+            final double tip = Math.toRadians(START + SWEEP);
+            canvas.drawCircle(CX + R * (float) Math.cos(tip), CY + R * (float) Math.sin(tip), 4f, mFill);
+
+            // The wave: it drifts along the arc (still with "Remove animations" on).
+            mWave.rewind();
+            final double phase = 2 * Math.PI * 18 * t;
+            final int steps = Math.max(2, Math.round(end / 1.5f));
+            for (int i = 0; i <= steps; i++) {
+                final double a = Math.toRadians(START + end * i / steps);
+                final double k = Math.toRadians(end * i / steps);
+                final double rr = R + 3.2 * Math.sin(WAVES * k - phase);
+                final float x = (float) (CX + rr * Math.cos(a)), y = (float) (CY + rr * Math.sin(a));
+                if (i == 0) mWave.moveTo(x, y); else mWave.lineTo(x, y);
+            }
+            mArc.setColor(accent);
+            canvas.drawPath(mWave, mArc);
+
+            // The cookie and the chosen profile's symbol, popping in when it changes.
+            canvas.save();
+            canvas.rotate(360f * t, CX, CY);
+            canvas.drawPath(mCookie, mFill);
+            canvas.restore();
+            if (mGlyph != null) {
+                final float pop = Math.max(0f, mPop);
+                canvas.save();
+                canvas.rotate(-70f * (1f - pop), CX, CY);
+                final float k = 0.4f + 0.6f * pop;
+                canvas.scale(k, k, CX, CY);
+                Glyphs.draw(canvas, mGlyph, CX - 22f, CY - 22f, 44f, mOc ? mOnError : mOnPrimary,
+                        mOc ? mOnError : mOnPrimary, accent, mGlyphPaint);
+                canvas.restore();
+            }
+            canvas.restore();
+        }
+    }
+
+    /**
+     * One live clock on Android 17: a thick ring that fills primary-into-tertiary up to the
+     * clock's share of its maximum, with the speed written inside.
+     */
+    static final class ClockRing extends View {
+        private final Paint mTrack = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint mArc = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint mValue = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint mUnit = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private SweepGradient mGradient;
+        private int mA, mB;
+        private float mFrac;
+        private String mText = "", mUnitText = "";
+        private ValueAnimator mAnim;
+
+        ClockRing(Context c) {
+            super(c);
+            for (Paint p : new Paint[] {mTrack, mArc}) {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeCap(Paint.Cap.ROUND);
+            }
+            mValue.setTextAlign(Paint.Align.CENTER);
+            mValue.setTypeface(Typeface.create(Typeface.DEFAULT, 650, false));
+            mUnit.setTextAlign(Paint.Align.CENTER);
         }
 
-        private float tickY(int level, float r) {
-            return CY + r * (float) Math.sin(Math.toRadians(START + 40f * level));
+        void setColors(int track, int a, int b, int text, int unit) {
+            mTrack.setColor(track);
+            mA = a;
+            mB = b;
+            mGradient = null;
+            mValue.setColor(text);
+            mUnit.setColor(unit);
+            invalidate();
+        }
+
+        void setValue(String text, String unit, float frac) {
+            mText = text;
+            mUnitText = unit;
+            frac = Math.max(0.02f, Math.min(1f, frac));
+            if (mAnim != null) mAnim.cancel();
+            if (!motionOn() || !isAttachedToWindow()) {
+                mFrac = frac;
+                invalidate();
+                return;
+            }
+            mAnim = ValueAnimator.ofFloat(mFrac, frac);
+            mAnim.setDuration(900);
+            mAnim.setInterpolator(SPRING_SOFT);
+            mAnim.addUpdateListener(a -> {
+                mFrac = (float) a.getAnimatedValue();
+                invalidate();
+            });
+            mAnim.start();
+        }
+
+        @Override
+        protected void onMeasure(int wSpec, int hSpec) {
+            final int w = MeasureSpec.getSize(wSpec);
+            setMeasuredDimension(w, w);
+        }
+
+        @Override
+        protected void onSizeChanged(int w, int h, int ow, int oh) {
+            mGradient = null;
         }
 
         @Override
         protected void onDraw(Canvas canvas) {
-            final float s = getWidth() / VW;
-            canvas.save();
-            canvas.scale(s, s);
-            final int accent = mOc ? mError : mPrimary;
-
-            mTrack.setColor(withAlpha(mOnContainer, 0.14f));
-            canvas.drawArc(mOval, START, SWEEP, false, mTrack);
-            mArc.setColor(accent);
-            canvas.drawArc(mOval, START, SWEEP * Math.max(0.01f, Math.min(1.08f, mFrac)), false, mArc);
-
-            for (int i = 0; i <= 6; i++) {
-                final boolean on = i == mLevel;
-                if (i >= 5) {
-                    mDot.setColor(withAlpha(mError, on ? 1f : 0.7f));
-                } else {
-                    mDot.setColor(withAlpha(mOnContainer, on ? 1f : 0.35f));
-                }
-                canvas.drawCircle(tickX(i, R + 22f), tickY(i, R + 22f), on ? 5f : 3.2f, mDot);
+            final float w = getWidth(), cx = w / 2f, cy = getHeight() / 2f;
+            final float stroke = w * 0.105f, r = w / 2f - stroke;
+            mTrack.setStrokeWidth(stroke);
+            mArc.setStrokeWidth(stroke);
+            canvas.drawCircle(cx, cy, r, mTrack);
+            if (mGradient == null) {
+                mGradient = new SweepGradient(cx, cy, new int[] {mA, mB, mA}, new float[] {0f, 0.8f, 1f});
+                final android.graphics.Matrix m = new android.graphics.Matrix();
+                m.setRotate(-90f, cx, cy);
+                mGradient.setLocalMatrix(m);
             }
-            if (mRingAlpha > 0f && mPending >= 0) {
-                mRing.setColor(withAlpha(mOnContainer, mRingAlpha));
-                canvas.drawCircle(tickX(mPending, R + 22f), tickY(mPending, R + 22f), 10f, mRing);
-            }
-
-            canvas.save();
-            if (mLoop.isStarted()) canvas.rotate(360f * (float) mLoop.getAnimatedValue(), CX, CY);
-            mFill.setColor(accent);
-            canvas.drawPath(mSunny, mFill);
-            canvas.restore();
-
-            if (mIcon != null) {
-                canvas.save();
-                canvas.translate(85f, 85f);
-                canvas.scale(1.25f, 1.25f);
-                mIconPaint.setColor(mOc ? mOnError : mOnPrimary);
-                canvas.drawPath(mIcon, mIconPaint);
-                canvas.restore();
-            }
-            canvas.restore();
+            mArc.setShader(mGradient);
+            canvas.drawArc(cx - r, cy - r, cx + r, cy + r, -90f, 360f * Math.min(1f, mFrac), false, mArc);
+            mValue.setTextSize(w * 0.24f);
+            mUnit.setTextSize(w * 0.13f);
+            canvas.drawText(mText, cx, cy + w * 0.05f, mValue);
+            canvas.drawText(mUnitText, cx, cy + w * 0.22f, mUnit);
         }
     }
 
@@ -476,8 +654,10 @@ final class PerfWidgets {
     static final class Radio extends View {
         private final Paint mRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint mDotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path mTick = PathParser.createPathFromPathData("M6.5 12.5l3.6 3.6 7.6-8.1");
+        private final RectF mBox = new RectF();
         private float mDot;
-        private int mOff, mOn;
+        private int mOff, mOn, mTickColor = Color.WHITE;
         private ValueAnimator mAnim;
 
         Radio(Context c) {
@@ -488,6 +668,12 @@ final class PerfWidgets {
         void setColors(int off, int on) {
             mOff = off;
             mOn = on;
+            invalidate();
+        }
+
+        /** Android 17: colour of the tick in the filled box. */
+        void setTickColor(int color) {
+            mTickColor = color;
             invalidate();
         }
 
@@ -512,6 +698,37 @@ final class PerfWidgets {
         protected void onDraw(Canvas canvas) {
             final float d = getWidth();
             final float stroke = d / 10f;
+            if (Ver.SEVENTEEN) {
+                // A rounded box: outlined when off; filled with a tick that springs in when on.
+                mBox.set(stroke / 2f, stroke / 2f, d - stroke / 2f, d - stroke / 2f);
+                final float rad = d * 0.3f;
+                if (mDot < 1f) {
+                    mRingPaint.setStyle(Paint.Style.STROKE);
+                    mRingPaint.setStrokeWidth(stroke);
+                    mRingPaint.setColor(mOff);
+                    canvas.drawRoundRect(mBox, rad, rad, mRingPaint);
+                }
+                if (mDot > 0f) {
+                    canvas.save();
+                    final float k = 0.6f + 0.4f * mDot;
+                    canvas.scale(k, k, d / 2f, d / 2f);
+                    mDotPaint.setStyle(Paint.Style.FILL);
+                    mDotPaint.setColor(mOn);
+                    mDotPaint.setAlpha(Math.round(255 * Math.min(1f, mDot)));
+                    mBox.set(0, 0, d, d);
+                    canvas.drawRoundRect(mBox, rad, rad, mDotPaint);
+                    canvas.scale(d / 24f, d / 24f);
+                    mDotPaint.setStyle(Paint.Style.STROKE);
+                    mDotPaint.setStrokeWidth(2.6f);
+                    mDotPaint.setStrokeCap(Paint.Cap.ROUND);
+                    mDotPaint.setStrokeJoin(Paint.Join.ROUND);
+                    mDotPaint.setColor(mTickColor);
+                    canvas.drawPath(mTick, mDotPaint);
+                    canvas.restore();
+                }
+                return;
+            }
+            mRingPaint.setStyle(Paint.Style.STROKE);
             mRingPaint.setStrokeWidth(stroke);
             mRingPaint.setColor(mDot > 0.01f ? mOn : mOff);
             canvas.drawCircle(d / 2f, d / 2f, d / 2f - stroke / 2f, mRingPaint);
@@ -528,21 +745,37 @@ final class PerfWidgets {
     static final class Pills extends View {
         private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF mRect = new RectF();
-        private int mFilled, mOn, mOff;
+        private int mFilled, mOn, mOn2, mOff;
 
         Pills(Context c) {
             super(c);
         }
 
         void set(int filled, int on, int off) {
+            set(filled, on, on, off);
+        }
+
+        /** Android 17: the filled dots blend on into on2. */
+        void set(int filled, int on, int on2, int off) {
             mFilled = filled;
             mOn = on;
+            mOn2 = on2;
             mOff = off;
             invalidate();
         }
 
         @Override
         protected void onDraw(Canvas canvas) {
+            if (Ver.SEVENTEEN) {
+                final float d = getHeight(), gap = d * 0.5f;
+                for (int i = 0; i < 5; i++) {
+                    final float x = i * (d + gap);
+                    mPaint.setColor(i < mFilled ? mix(mOn, mOn2, i / 4f) : mOff);
+                    mRect.set(x, 0, x + d, d);
+                    canvas.drawRoundRect(mRect, d * 0.38f, d * 0.38f, mPaint);
+                }
+                return;
+            }
             final float h = getHeight(), unit = h * 3f, wide = h * 4f, gap = h * 0.67f;
             float x = 0;
             for (int i = 0; i < 5; i++) {
@@ -558,16 +791,38 @@ final class PerfWidgets {
 
     // ---------------------------------------------------------------------------------
 
-    /** Thin bar for a live clock; glides to each new value. */
+    /**
+     * Bar for a live clock; glides to each new value. On Android 16 the filled part is a
+     * wave that keeps drifting (M3 Expressive wavy progress), a gap and the plain track after it.
+     */
     static final class Bar extends View {
         private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint mLine = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF mRect = new RectF();
+        private final Path mPath = new Path();
+        private final ValueAnimator mLoop;
         private float mFrac;
         private int mTrack, mFill;
         private ValueAnimator mAnim;
 
         Bar(Context c) {
             super(c);
+            mLine.setStyle(Paint.Style.STROKE);
+            mLine.setStrokeCap(Paint.Cap.ROUND);
+            mLine.setStrokeJoin(Paint.Join.ROUND);
+            mLoop = loop(this, 1200);
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            if (!Ver.SEVENTEEN && motionOn()) mLoop.start();
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            mLoop.cancel();
+            super.onDetachedFromWindow();
         }
 
         void setColors(int track, int fill) {
@@ -597,6 +852,23 @@ final class PerfWidgets {
         @Override
         protected void onDraw(Canvas canvas) {
             final float w = getWidth(), h = getHeight();
+            if (!Ver.SEVENTEEN) {
+                final float stroke = h / 3f, amp = h / 6f, cy = h / 2f, x0 = stroke / 2f;
+                final float end = x0 + (w - stroke) * Math.max(0f, Math.min(1f, mFrac));
+                mLine.setStrokeWidth(stroke);
+                mLine.setColor(mTrack);
+                if (end + stroke * 2.2f < w - x0) canvas.drawLine(end + stroke * 2.2f, cy, w - x0, cy, mLine);
+                final double phase = mLoop.isStarted() ? 2 * Math.PI * (float) mLoop.getAnimatedValue() : 0;
+                final float wl = h * 1.6f;
+                mPath.rewind();
+                mPath.moveTo(x0, cy);
+                for (float x = x0; x <= end; x += 1.5f) {
+                    mPath.lineTo(x, cy + amp * (float) Math.sin(2 * Math.PI * x / wl - phase));
+                }
+                mLine.setColor(mFill);
+                canvas.drawPath(mPath, mLine);
+                return;
+            }
             mPaint.setColor(mTrack);
             mRect.set(0, 0, w, h);
             canvas.drawRoundRect(mRect, h / 2f, h / 2f, mPaint);

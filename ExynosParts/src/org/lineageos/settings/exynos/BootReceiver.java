@@ -10,13 +10,14 @@ import android.content.Context;
 import android.content.Intent;
 
 /**
- * Starts the bypass service at boot, so "Bypass now" survives a reboot, and starts the
- * 3 minute count of an overclock profile on trial.
+ * Starts the bypass service at boot, so "Bypass now" survives a reboot, starts the
+ * 3 minute count of an overclock profile on trial and clears Extreme charging.
  */
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
+            ExtremeCharging.onBoot(context);
             BypassService.refresh(context);
             PerfProfiles.onBootCompleted(context);
             LockscreenSettingsFragment.onBootCompleted();

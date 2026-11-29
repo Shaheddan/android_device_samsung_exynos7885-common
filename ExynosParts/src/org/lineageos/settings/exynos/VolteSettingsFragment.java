@@ -43,6 +43,7 @@ public class VolteSettingsFragment extends PreferenceFragmentCompat
 
     private ChargingSwitchPreference mSwitch;
     private VolteStatusPreference mStatus;
+    private VolteHeroPreference mHero;
 
     static boolean isEnabled() {
         return SystemProperties.getInt(PROP_VOLTE, 0) == 1;
@@ -53,6 +54,8 @@ public class VolteSettingsFragment extends PreferenceFragmentCompat
         setPreferencesFromResource(R.xml.volte_settings, rootKey);
         mSwitch = findPreference("volte_enabled");
         mStatus = findPreference("volte_status");
+        mHero = findPreference("volte_hero");
+        if (mHero != null) mHero.setOn(isEnabled());
         if (mSwitch != null) {
             mSwitch.setChecked(isEnabled());
             mSwitch.setOnPreferenceChangeListener(this);
@@ -73,6 +76,7 @@ public class VolteSettingsFragment extends PreferenceFragmentCompat
     public boolean onPreferenceChange(Preference preference, Object newValue) {
         final boolean on = Boolean.TRUE.equals(newValue);
         SystemProperties.set(PROP_VOLTE, on ? "1" : "0");
+        if (mHero != null) mHero.setOn(on);
         askRestart();
         return true;
     }

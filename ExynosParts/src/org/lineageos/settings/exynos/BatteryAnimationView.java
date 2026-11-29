@@ -9,56 +9,50 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.DashPathEffect;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.util.AttributeSet;
 import android.view.View;
-import android.view.animation.LinearInterpolator;
 import android.view.animation.PathInterpolator;
 
 /**
- * The battery on the Charging page status card.
+ * The battery across the top of the Charging page's status card.
  *
- *  - CHARGING:   the charge is liquid with a moving wave on top and a pulsing bolt.
- *  - BYPASS:     the charge stands still (the battery is held) while a dashed ring of
- *                current flows AROUND the battery: the charger powers the phone directly.
- *  - DISCHARGING / FULL: still picture, no animation (no wasted frames on battery).
+ * Android 16: a capsule battery whose charge has a wavy edge that moves while charging,
+ * and a turning 7-sided shape in its middle whose symbol morphs: a bolt while charging,
+ * a pause sign while bypass holds the battery, a tick when full, a faint bolt on battery.
+ * Android 17: a plain battery with a flat fill and a soft sheen running through it while
+ * charging, the charge limit marked on it, and a round badge on its corner whose symbol
+ * morphs the same way.
  *
- * Level changes glide instead of jumping. Animations stop when the view is off screen
- * and follow the system "remove animations" setting.
+ * Level changes glide. Animations stop when the view is off screen and follow the system
+ * "remove animations" setting.
  */
 public class BatteryAnimationView extends View {
 
     public enum State { DISCHARGING, CHARGING, BYPASS, FULL }
 
-    // M3 emphasized-decelerate, used for level changes.
     private static final PathInterpolator EMPHASIZED = new PathInterpolator(0.05f, 0.7f, 0.1f, 1f);
 
     private State mState = State.DISCHARGING;
-    private float mLevel;          // 0..1, what is drawn
-    private float mTargetLevel;    // 0..1, where it is going
-    private float mPhase;          // 0..1, loop position of the wave / current ring
+    private float mLevel, mTargetLevel;     // 0..1
+    private float mMark = 3;                // 0 bolt, 1 pause, 2 tick, 3 faint bolt (eased)
+    private int mLimit = -1;
 
-    private int mTrackColor, mFillColor, mWaveColor, mGlyphColor, mFlowColor;
+    private int mTrackColor, mFillColor, mBadgeColor, mOnBadgeColor, mCardColor;
 
-    private final Paint mTrackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint mFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint mWavePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint mGlyphPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint mFlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-    private final RectF mBody = new RectF();
-    private final RectF mCap = new RectF();
-    private final RectF mRing = new RectF();
-    private final Path mBodyPath = new Path();
-    private final Path mWavePath = new Path();
-    private final Path mRingPath = new Path();
-    private final Path mBolt = new Path();
+    private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF mRect = new RectF();
+    private final Path mPath = new Path();
 
     private ValueAnimator mLoop;
     private ValueAnimator mLevelAnim;
     private boolean mVisible;
+    private long mStart = System.currentTimeMillis();
 
     public BatteryAnimationView(Context context) {
         this(context, null);
@@ -66,34 +60,36 @@ public class BatteryAnimationView extends View {
 
     public BatteryAnimationView(Context context, AttributeSet attrs) {
         super(context, attrs);
-        mFillPaint.setStyle(Paint.Style.FILL);
-        mWavePaint.setStyle(Paint.Style.FILL);
-        mTrackPaint.setStyle(Paint.Style.FILL);
-        mGlyphPaint.setStyle(Paint.Style.FILL);
-        mFlowPaint.setStyle(Paint.Style.STROKE);
-        mFlowPaint.setStrokeCap(Paint.Cap.ROUND);
+        mStroke.setStyle(Paint.Style.STROKE);
+        mStroke.setStrokeCap(Paint.Cap.ROUND);
+        mStroke.setStrokeJoin(Paint.Join.ROUND);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
     /** Colours come from the card so the battery always matches it. */
-    public void setColors(int track, int fill, int wave, int glyph, int flow) {
+    public void setColors(int track, int fill, int badge, int onBadge, int card) {
         mTrackColor = track;
         mFillColor = fill;
-        mWaveColor = wave;
-        mGlyphColor = glyph;
-        mFlowColor = flow;
+        mBadgeColor = badge;
+        mOnBadgeColor = onBadge;
+        mCardColor = card;
+        invalidate();
+    }
+
+    /** Android 17 marks the charge limit on the battery; -1 for none. */
+    public void setLimitMark(int percent) {
+        mLimit = percent;
         invalidate();
     }
 
     /** @param percent 0..100, or negative when unknown (drawn empty). */
     public void setBattery(State state, int percent) {
         final float target = Math.max(0, Math.min(100, percent)) / 100f;
-        final boolean stateChanged = state != mState;
         mState = state;
-
         if (!isLaidOut() || !ValueAnimator.areAnimatorsEnabled()) {
             if (mLevelAnim != null) mLevelAnim.cancel();
             mLevel = mTargetLevel = target;
+            mMark = markOf(state);
         } else if (target != mTargetLevel) {
             mTargetLevel = target;
             if (mLevelAnim != null) mLevelAnim.cancel();
@@ -106,8 +102,17 @@ public class BatteryAnimationView extends View {
             });
             mLevelAnim.start();
         }
-        if (stateChanged) updateLoop();
+        updateLoop();
         invalidate();
+    }
+
+    private static int markOf(State s) {
+        switch (s) {
+            case CHARGING: return 0;
+            case BYPASS: return 1;
+            case FULL: return 2;
+            default: return 3;
+        }
     }
 
     // ---- loop animation life cycle --------------------------------------------------
@@ -127,141 +132,151 @@ public class BatteryAnimationView extends View {
         if (mLevelAnim != null) mLevelAnim.cancel();
     }
 
+    /** The loop runs while on screen; on battery only until the symbol has settled. */
     private void updateLoop() {
-        final boolean animated = mState == State.CHARGING || mState == State.BYPASS;
-        final boolean run = animated && mVisible && isAttachedToWindow()
-                && ValueAnimator.areAnimatorsEnabled();
-        if (!run) {
-            if (mLoop != null) {
-                mLoop.cancel();
-                mLoop = null;
-            }
-            return;
-        }
-        final long duration = mState == State.BYPASS ? 1600 : 2600;
-        if (mLoop != null && mLoop.getDuration() == duration) return;
-        if (mLoop != null) mLoop.cancel();
-        mLoop = ValueAnimator.ofFloat(0f, 1f);
-        mLoop.setDuration(duration);
-        mLoop.setRepeatCount(ValueAnimator.INFINITE);
-        mLoop.setInterpolator(new LinearInterpolator());
-        mLoop.addUpdateListener(a -> {
-            mPhase = (float) a.getAnimatedValue();
+        final boolean run = mVisible && ValueAnimator.areAnimatorsEnabled();
+        if (run && mLoop == null) {
+            mLoop = PerfWidgets.loop(this, 60_000);
+            mLoop.start();
+        } else if (!run && mLoop != null) {
+            mLoop.cancel();
+            mLoop = null;
+            mMark = markOf(mState);
             invalidate();
-        });
-        mLoop.start();
+        }
     }
 
-    // ---- geometry -------------------------------------------------------------------
-
-    @Override
-    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-        super.onSizeChanged(w, h, oldw, oldh);
-        final float pad = ExynosStyle.dp(getContext(), 10);    // room for the current ring
-        final float availW = w - getPaddingLeft() - getPaddingRight() - 2 * pad;
-        final float availH = h - getPaddingTop() - getPaddingBottom() - 2 * pad;
-
-        // Battery proportions: body 1 : 1.75, cap on top.
-        float bodyW = Math.min(availW, availH / 1.9f);
-        float bodyH = bodyW * 1.75f;
-        final float capH = bodyW * 0.1f;
-        final float cx = getPaddingLeft() + pad + availW / 2f;
-        final float top = getPaddingTop() + pad + (availH - bodyH - capH) / 2f + capH;
-
-        mBody.set(cx - bodyW / 2f, top, cx + bodyW / 2f, top + bodyH);
-        final float capW = bodyW * 0.38f;
-        mCap.set(cx - capW / 2f, top - capH, cx + capW / 2f, top + capH * 0.6f);
-
-        final float radius = bodyW * 0.24f;
-        mBodyPath.reset();
-        mBodyPath.addRoundRect(mBody, radius, radius, Path.Direction.CW);
-
-        // The current ring follows the body at a distance, cap included.
-        final float gap = ExynosStyle.dp(getContext(), 6);
-        mRing.set(mBody.left - gap, mCap.top - gap, mBody.right + gap, mBody.bottom + gap);
-        mRingPath.reset();
-        mRingPath.addRoundRect(mRing, radius + gap, radius + gap, Path.Direction.CW);
-        mFlowPaint.setStrokeWidth(ExynosStyle.dp(getContext(), 3));
-
-        buildBolt(cx, mBody.centerY(), bodyW * 0.42f);
-    }
-
-    /** Material "bolt" glyph, centred at (cx, cy), height h. */
-    private void buildBolt(float cx, float cy, float h) {
-        final float s = h / 18f;   // glyph drawn on an 11 x 18 grid
-        final float x0 = cx - 5.5f * s;
-        final float y0 = cy - 9f * s;
-        mBolt.reset();
-        mBolt.moveTo(x0 + 7f * s, y0);
-        mBolt.lineTo(x0, y0 + 10.5f * s);
-        mBolt.lineTo(x0 + 5f * s, y0 + 10.5f * s);
-        mBolt.lineTo(x0 + 4f * s, y0 + 18f * s);
-        mBolt.lineTo(x0 + 11f * s, y0 + 7.5f * s);
-        mBolt.lineTo(x0 + 6f * s, y0 + 7.5f * s);
-        mBolt.close();
+    private float time() {
+        return (System.currentTimeMillis() - mStart) / 1000f;
     }
 
     // ---- drawing --------------------------------------------------------------------
 
-    @Override
-    protected void onDraw(Canvas canvas) {
-        if (mBody.isEmpty()) return;
+    private void bolt(Canvas c, float s, int col) {
+        mPath.rewind();
+        mPath.moveTo(0.1f * s, -0.5f * s);
+        mPath.lineTo(-0.32f * s, 0.08f * s);
+        mPath.lineTo(-0.02f * s, 0.08f * s);
+        mPath.lineTo(-0.1f * s, 0.5f * s);
+        mPath.lineTo(0.32f * s, -0.08f * s);
+        mPath.lineTo(0.02f * s, -0.08f * s);
+        mPath.close();
+        mPaint.setShader(null);
+        mPaint.setColor(col);
+        c.drawPath(mPath, mPaint);
+    }
 
-        // Empty battery and its cap.
-        mTrackPaint.setColor(mTrackColor);
-        canvas.drawRoundRect(mCap, mCap.height() / 2f, mCap.height() / 2f, mTrackPaint);
-        canvas.drawPath(mBodyPath, mTrackPaint);
-
-        // Charge: clipped to the body so the wave and corners stay inside it.
-        canvas.save();
-        canvas.clipPath(mBodyPath);
-        final float fillTop = mBody.bottom - mBody.height() * mLevel;
-        mFillPaint.setColor(mFillColor);
-        if (mState == State.CHARGING && mLevel < 0.995f) {
-            final float amp = ExynosStyle.dp(getContext(), 3.5f);
-            // A softer second wave behind, half a cycle apart, gives depth.
-            mWavePaint.setColor(mWaveColor);
-            buildWave(fillTop, amp, mPhase + 0.5f);
-            canvas.drawPath(mWavePath, mWavePaint);
-            buildWave(fillTop, amp, mPhase);
-            canvas.drawPath(mWavePath, mFillPaint);
-        } else {
-            canvas.drawRect(mBody.left, fillTop, mBody.right, mBody.bottom, mFillPaint);
-        }
-        canvas.restore();
-
-        if (mState == State.CHARGING) {
-            // Bolt breathes gently with the wave.
-            final float pulse = 0.9f + 0.1f * (float) Math.sin(mPhase * 2 * Math.PI);
-            canvas.save();
-            canvas.scale(pulse, pulse, mBody.centerX(), mBody.centerY());
-            mGlyphPaint.setColor(mGlyphColor);
-            canvas.drawPath(mBolt, mGlyphPaint);
-            canvas.restore();
-        } else if (mState == State.BYPASS) {
-            // Current running around the battery instead of into it.
-            final float dash = ExynosStyle.dp(getContext(), 14);
-            final float space = ExynosStyle.dp(getContext(), 10);
-            mFlowPaint.setPathEffect(new DashPathEffect(new float[] { dash, space },
-                    -mPhase * (dash + space) * 3f));
-            mFlowPaint.setColor(mFlowColor);
-            canvas.drawPath(mRingPath, mFlowPaint);
+    /** The state's symbol, cross-fading and scaling between the four. */
+    private void marks(Canvas c, float cx, float cy, float sc) {
+        for (int i = 0; i < 4; i++) {
+            final float a = Math.max(0f, 1f - Math.abs(mMark - i));
+            if (a <= 0f) continue;
+            c.save();
+            c.translate(cx, cy);
+            final float k = (0.6f + 0.4f * a) * sc;
+            c.scale(k, k);
+            final int col = PerfWidgets.withAlpha(mOnBadgeColor, (i == 3 ? 0.7f : 1f) * a);
+            if (i == 0) {
+                bolt(c, 36, col);
+            } else if (i == 1) {
+                mPaint.setShader(null);
+                mPaint.setColor(col);
+                mRect.set(-11, -14, -3, 14);
+                c.drawRoundRect(mRect, 3, 3, mPaint);
+                mRect.set(3, -14, 11, 14);
+                c.drawRoundRect(mRect, 3, 3, mPaint);
+            } else if (i == 2) {
+                mStroke.setColor(col);
+                mStroke.setStrokeWidth(6);
+                mPath.rewind();
+                mPath.moveTo(-12, 0);
+                mPath.lineTo(-3, 9);
+                mPath.lineTo(13, -9);
+                c.drawPath(mPath, mStroke);
+            } else {
+                bolt(c, 28, col);
+            }
+            c.restore();
         }
     }
 
-    /** Liquid surface across the body at height top, one wavelength per body width. */
-    private void buildWave(float top, float amp, float phase) {
-        final float left = mBody.left;
-        final float width = mBody.width();
-        final int steps = 24;
-        mWavePath.reset();
-        mWavePath.moveTo(left, mBody.bottom);
-        for (int i = 0; i <= steps; i++) {
-            final float x = left + width * i / steps;
-            final double angle = 2 * Math.PI * ((double) i / steps + phase);
-            mWavePath.lineTo(x, top + amp * (float) Math.sin(angle));
+    @Override
+    protected void onDraw(Canvas canvas) {
+        final float d = getResources().getDisplayMetrics().density;
+        final float t = mLoop != null ? time() : 0f;
+        if (mLoop != null) mMark += (markOf(mState) - mMark) * 0.1f;
+        final float w = getWidth() / d, h = getHeight() / d, cy = h / 2;
+        final boolean chg = mState == State.CHARGING, off = mState == State.DISCHARGING;
+        final float lv = mLevel;
+        canvas.save();
+        canvas.scale(d, d);
+        mPaint.setShader(null);
+
+        if (!Ver.SEVENTEEN) {
+            final float bw = Math.min(260, w - 60), bh = 104, bx = (w - bw) / 2 - 6, by = cy - bh / 2;
+            mPaint.setColor(mTrackColor);
+            mRect.set(bx, by, bx + bw, by + bh);
+            canvas.drawRoundRect(mRect, 32, 32, mPaint);
+            mRect.set(bx + bw + 4, cy - 18, bx + bw + 16, cy + 18);
+            canvas.drawRoundRect(mRect, 6, 6, mPaint);
+            canvas.save();
+            mPath.rewind();
+            mPath.addRoundRect(bx, by, bx + bw, by + bh, 32, 32, Path.Direction.CW);
+            canvas.clipPath(mPath);
+            mPaint.setColor(off ? PerfWidgets.mix(mFillColor, mTrackColor, 0.45f) : mFillColor);
+            final float fx = bx + bw * lv;
+            final Path fill = new Path();
+            fill.moveTo(bx, by);
+            for (float y = by; y <= by + bh; y += 3) {
+                fill.lineTo(fx + (chg ? 7 : 0) * (float) Math.sin(y / 14 + t * 3), y);
+            }
+            fill.lineTo(bx, by + bh);
+            fill.close();
+            if (lv > 0.005f) canvas.drawPath(fill, mPaint);
+            canvas.restore();
+            final float cx = bx + bw / 2, r = 30 + 2 * (float) Math.sin(t * 2);
+            mPaint.setColor(mBadgeColor);
+            canvas.drawPath(HealthArt.shape(cx, cy, r, 7, 0.1f, t * (chg ? 0.8f : 0.15f)), mPaint);
+            marks(canvas, cx, cy, 1f);
+        } else {
+            final float bw = Math.min(250, w - 70), bh = 92, bx = (w - bw) / 2 - 6, by = cy - bh / 2 + 4;
+            mPaint.setColor(mTrackColor);
+            mRect.set(bx, by, bx + bw, by + bh);
+            canvas.drawRoundRect(mRect, 28, 28, mPaint);
+            mRect.set(bx + bw + 4, cy + 4 - 15, bx + bw + 14, cy + 4 + 15);
+            canvas.drawRoundRect(mRect, 5, 5, mPaint);
+            canvas.save();
+            mPath.rewind();
+            mPath.addRoundRect(bx, by, bx + bw, by + bh, 28, 28, Path.Direction.CW);
+            canvas.clipPath(mPath);
+            mPaint.setColor(off ? PerfWidgets.mix(mFillColor, mTrackColor, 0.5f) : mFillColor);
+            canvas.drawRect(bx, by, bx + bw * lv, by + bh, mPaint);
+            if (chg && lv > 0.02f) {
+                // A soft sheen running through the charge.
+                final float sx = bx + ((t * 0.6f) % 1.4f) * bw * lv - 40;
+                mPaint.setShader(new LinearGradient(sx - 40, 0, sx + 40, 0,
+                        new int[] {0x00FFFFFF, 0x47FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+                canvas.drawRect(Math.max(bx, sx - 40), by, Math.min(bx + bw * lv, sx + 40), by + bh, mPaint);
+                mPaint.setShader(null);
+            }
+            canvas.restore();
+            if (mLimit > 0 && mLimit < 100) {
+                final float mx = bx + bw * mLimit / 100f;
+                mStroke.setColor(mOnBadgeColor);
+                mStroke.setStrokeWidth(2);
+                mStroke.setPathEffect(new DashPathEffect(new float[] {5, 5}, 0));
+                canvas.drawLine(mx, by - 6, mx, by + bh + 6, mStroke);
+                mStroke.setPathEffect(null);
+            }
+            final float cxb = bx + bw - 6, cyb = by + 6;
+            final float bs = 1 + 0.06f * (float) Math.sin(t * 3) * (chg ? 1 : 0);
+            mPaint.setColor(mBadgeColor);
+            canvas.drawCircle(cxb, cyb, 24 * bs, mPaint);
+            mStroke.setColor(mCardColor);
+            mStroke.setStrokeWidth(4);
+            canvas.drawCircle(cxb, cyb, 24 * bs, mStroke);
+            marks(canvas, cxb, cyb, 0.62f);
         }
-        mWavePath.lineTo(mBody.right, mBody.bottom);
-        mWavePath.close();
+        canvas.restore();
     }
 }

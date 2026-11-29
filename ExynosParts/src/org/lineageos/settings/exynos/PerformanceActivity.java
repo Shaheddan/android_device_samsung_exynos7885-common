@@ -84,6 +84,11 @@ public class PerformanceActivity extends Activity {
     private final TextView[] mLiveValue = new TextView[3];
     private final TextView[] mLiveCap = new TextView[3];
     private final PerfWidgets.Bar[] mLiveBar = new PerfWidgets.Bar[3];
+    // Android 17 hero: the chosen profile's symbol on a big squircle, its level, clock rings
+    private PerfWidgets.LeadIcon mHeroIcon;
+    private PerfWidgets.Pills mHeroPills;
+    private String mHeroGlyph;
+    private final PerfWidgets.ClockRing[] mLiveRing = new PerfWidgets.ClockRing[3];
     private Switch mDrawerSwitch;
 
     // Memory
@@ -128,6 +133,7 @@ public class PerformanceActivity extends Activity {
         final int bg, card, cardHigh, onSurface, onSurfaceVariant, outline, outlineVariant;
         final int primary, onPrimary, primaryContainer, onPrimaryContainer;
         final int secondaryContainer, onSecondaryContainer;
+        final int tertiary, tertiaryContainer, onTertiaryContainer;
         final int error, onError, errorContainer, onErrorContainer;
         final int inverseSurface, inverseOnSurface;
 
@@ -155,6 +161,11 @@ public class PerformanceActivity extends Activity {
                     android.R.color.system_secondary_container_dark);
             onSecondaryContainer = pick(c, android.R.color.system_on_secondary_container_light,
                     android.R.color.system_on_secondary_container_dark);
+            tertiary = pick(c, android.R.color.system_tertiary_light, android.R.color.system_tertiary_dark);
+            tertiaryContainer = pick(c, android.R.color.system_tertiary_container_light,
+                    android.R.color.system_tertiary_container_dark);
+            onTertiaryContainer = pick(c, android.R.color.system_on_tertiary_container_light,
+                    android.R.color.system_on_tertiary_container_dark);
             error = pick(c, android.R.color.system_error_light, android.R.color.system_error_dark);
             onError = pick(c, android.R.color.system_on_error_light, android.R.color.system_on_error_dark);
             errorContainer = pick(c, android.R.color.system_error_container_light,
@@ -296,7 +307,7 @@ public class PerformanceActivity extends Activity {
         final View topSpace = new View(this);
         topSpace.setId(View.generateViewId());
         mContent.addView(topSpace, lp(MATCH, dp(64)));
-        mBigTitle = text(36, mC.onSurface, 500, 108f);
+        mBigTitle = text(36, mC.onSurface, Ver.SEVENTEEN ? 650 : 500, Ver.SEVENTEEN ? 100f : 108f);
         mBigTitle.setText(R.string.perf_title);
         mBigTitle.setPadding(dp(24), dp(12), dp(24), dp(20));
         mContent.addView(mBigTitle, lp(MATCH, WRAP));
@@ -432,19 +443,32 @@ public class PerformanceActivity extends Activity {
 
         final LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        mGauge = new PerfWidgets.Gauge(this);
-        mGauge.setColors(mC.onPrimaryContainer, mC.primary, mC.error, mC.onPrimary, mC.onError);
-        top.addView(mGauge, lp(dp(156), WRAP));
+        if (Ver.SEVENTEEN) {
+            // The chosen profile's symbol on a big primary-to-tertiary squircle.
+            mHeroIcon = new PerfWidgets.LeadIcon(this);
+            mHeroIcon.setColors(mC.card, mC.primary, mC.tertiary, mC.onPrimary, mC.onPrimary, mC.onPrimary);
+            mHeroIcon.setSelectedShape(true, false);
+            top.addView(mHeroIcon, lp(dp(92), dp(92)));
+        } else {
+            mGauge = new PerfWidgets.Gauge(this);
+            mGauge.setColors(mC.onPrimaryContainer, mC.primary, mC.error, mC.onPrimary, mC.onError);
+            top.addView(mGauge, lp(dp(156), WRAP));
+        }
         final LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
-        texts.setPadding(dp(14), 0, 0, 0);
+        texts.setPadding(dp(Ver.SEVENTEEN ? 18 : 14), 0, 0, 0);
         final TextView label = text(13, PerfWidgets.withAlpha(mC.onPrimaryContainer, 0.85f), 600, 100f);
         label.setText(R.string.perf_active_label);
         label.setLetterSpacing(0.03f);
-        mActiveName = text(32, mC.onPrimaryContainer, 600, 112f);
+        mActiveName = text(32, mC.onPrimaryContainer, Ver.SEVENTEEN ? 700 : 600, Ver.SEVENTEEN ? 100f : 112f);
+        if (Ver.SEVENTEEN) mActiveName.setLetterSpacing(-0.02f);
         mActiveStatus = text(14, mC.onPrimaryContainer, 400, 100f);
         texts.addView(label);
         texts.addView(mActiveName, lpMargins(WRAP, WRAP, 0, 2, 0, 2));
+        if (Ver.SEVENTEEN) {
+            mHeroPills = new PerfWidgets.Pills(this);
+            texts.addView(mHeroPills, lpMargins(dp(70), dp(10), 0, 4, 0, 8));
+        }
         texts.addView(mActiveStatus);
         top.addView(texts, new LinearLayout.LayoutParams(0, WRAP, 1f));
         card.addView(top);
@@ -454,28 +478,45 @@ public class PerformanceActivity extends Activity {
         for (int i = 0; i < 3; i++) {
             final LinearLayout tile = new LinearLayout(this);
             tile.setOrientation(LinearLayout.VERTICAL);
-            tile.setBackground(shape(PerfWidgets.withAlpha(mC.card, 0.72f), dp(20)));
-            tile.setPadding(dp(12), dp(12), dp(12), dp(10));
+            tile.setBackground(shape(PerfWidgets.withAlpha(mC.card, 0.72f), dp(Ver.SEVENTEEN ? 24 : 20)));
             final TextView l = text(12, mC.onPrimaryContainer, 600, 100f);
             l.setText(labels[i]);
             l.setSingleLine();
             l.setEllipsize(TextUtils.TruncateAt.END);
-            final LinearLayout val = new LinearLayout(this);
-            val.setGravity(Gravity.BOTTOM);
-            mLiveValue[i] = text(22, mC.onPrimaryContainer, 600, 100f);
-            mLiveValue[i].setFontFeatureSettings("tnum");
-            final TextView unit = text(12, mC.onPrimaryContainer, 400, 100f);
-            unit.setText(R.string.perf_mhz);
-            unit.setPadding(dp(3), 0, 0, dp(3));
-            val.addView(mLiveValue[i]);
-            val.addView(unit);
-            mLiveBar[i] = new PerfWidgets.Bar(this);
             mLiveCap[i] = text(11.5f, PerfWidgets.withAlpha(mC.onPrimaryContainer, 0.85f), 400, 100f);
             mLiveCap[i].setFontFeatureSettings("tnum");
-            tile.addView(l);
-            tile.addView(val, lpMargins(WRAP, WRAP, 0, 4, 0, 0));
-            tile.addView(mLiveBar[i], lpMargins(MATCH, dp(6), 0, 8, 0, 0));
-            tile.addView(mLiveCap[i], lpMargins(WRAP, WRAP, 0, 6, 0, 0));
+            if (Ver.SEVENTEEN) {
+                // A ring per clock with the speed inside; the name and the limit under it.
+                tile.setGravity(Gravity.CENTER_HORIZONTAL);
+                tile.setPadding(dp(8), dp(12), dp(8), dp(10));
+                mLiveRing[i] = new PerfWidgets.ClockRing(this);
+                mLiveRing[i].setColors(PerfWidgets.withAlpha(mC.onPrimaryContainer, 0.12f), mC.primary,
+                        mC.tertiary, mC.onPrimaryContainer,
+                        PerfWidgets.withAlpha(mC.onPrimaryContainer, 0.75f));
+                tile.addView(mLiveRing[i], lpMargins(dp(84), WRAP, 0, 0, 0, 0));
+                l.setGravity(Gravity.CENTER);
+                tile.addView(l, lpMargins(WRAP, WRAP, 0, 6, 0, 0));
+                tile.addView(mLiveCap[i], lpMargins(WRAP, WRAP, 0, 2, 0, 0));
+            } else {
+                // The speed, a wavy bar up to the clock's share of its limit, the limit.
+                tile.setPadding(dp(12), dp(12), dp(12), dp(10));
+                final LinearLayout val = new LinearLayout(this);
+                val.setGravity(Gravity.BOTTOM);
+                mLiveValue[i] = text(22, mC.onPrimaryContainer, 600, 100f);
+                mLiveValue[i].setFontFeatureSettings("tnum");
+                mLiveValue[i].setSingleLine();
+                final TextView unit = text(12, mC.onPrimaryContainer, 400, 100f);
+                unit.setText(R.string.perf_mhz);
+                unit.setPadding(dp(3), 0, 0, dp(3));
+                unit.setSingleLine();
+                val.addView(mLiveValue[i]);
+                val.addView(unit);
+                mLiveBar[i] = new PerfWidgets.Bar(this);
+                tile.addView(l);
+                tile.addView(val, lpMargins(WRAP, WRAP, 0, 4, 0, 0));
+                tile.addView(mLiveBar[i], lpMargins(MATCH, dp(12), 0, 6, 0, 0));
+                tile.addView(mLiveCap[i], lpMargins(WRAP, WRAP, 0, 4, 0, 0));
+            }
             final LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, WRAP, 1f);
             if (i > 0) p.setMarginStart(dp(8));
             tiles.addView(tile, p);
@@ -748,12 +789,14 @@ public class PerformanceActivity extends Activity {
             view.setFocusable(true);
 
             lead = new PerfWidgets.LeadIcon(PerformanceActivity.this);
-            lead.setIcon(PerfWidgets.iconFor(p.id));
+            lead.setGlyph(p.id);
             lead.setSpin(!p.oc);
             if (p.oc) {
-                lead.setColors(mC.errorContainer, mC.error, mC.onErrorContainer, mC.onError);
+                lead.setColors(mC.errorContainer, mC.error, Ver.SEVENTEEN ? mC.tertiary : mC.error,
+                        mC.onErrorContainer, mC.error, mC.onError);
             } else {
-                lead.setColors(mC.cardHigh, mC.primary, mC.onSurfaceVariant, mC.onPrimary);
+                lead.setColors(mC.cardHigh, mC.primary, Ver.SEVENTEEN ? mC.tertiary : mC.primary,
+                        mC.onSurfaceVariant, Ver.SEVENTEEN ? mC.tertiary : mC.onSurfaceVariant, mC.onPrimary);
             }
             view.addView(lead, lp(dp(48), dp(48)));
 
@@ -762,7 +805,7 @@ public class PerformanceActivity extends Activity {
             col.setPadding(dp(16), 0, dp(12), 0);
             final LinearLayout titleLine = new LinearLayout(PerformanceActivity.this);
             titleLine.setGravity(Gravity.CENTER_VERTICAL);
-            title = text(17, mC.onSurface, 550, 100f);
+            title = text(17, mC.onSurface, Ver.SEVENTEEN ? 600 : 550, 100f);
             title.setText(p.title);
             titleLine.addView(title);
             if (p.oc) {
@@ -785,7 +828,7 @@ public class PerformanceActivity extends Activity {
             meta.setText(metaText(p));
             col.addView(meta, lpMargins(MATCH, WRAP, 0, 2, 0, 0));
             pills = new PerfWidgets.Pills(PerformanceActivity.this);
-            if (!p.oc) col.addView(pills, lpMargins(dp(136), dp(6), 0, 8, 0, 2));
+            col.addView(pills, pillsLp());
             view.addView(col, new LinearLayout.LayoutParams(0, WRAP, 1f));
 
             radio = new PerfWidgets.Radio(PerformanceActivity.this);
@@ -804,10 +847,12 @@ public class PerformanceActivity extends Activity {
             desc.setTextColor(onVariant);
             meta.setTextColor(onVariant);
             badgeActive.setVisibility(profile.id.equals(mActive) ? View.VISIBLE : View.GONE);
-            pills.set(profile.level + 1, mC.primary, sel
-                    ? PerfWidgets.withAlpha(mC.onSecondaryContainer, 0.18f)
+            pills.set(Math.min(5, profile.level + 1), profile.oc ? mC.error : mC.primary,
+                    profile.oc || !Ver.SEVENTEEN ? (profile.oc ? mC.error : mC.primary) : mC.tertiary, sel
+                    ? PerfWidgets.withAlpha(on, 0.18f)
                     : (mC.night ? mC.cardHigh : PerfWidgets.withAlpha(mC.onSurface, 0.1f)));
             radio.setColors(mC.onSurfaceVariant, profile.oc ? mC.error : mC.primary);
+            radio.setTickColor(profile.oc ? mC.onError : mC.onPrimary);
             if (changed) {
                 lead.setSelectedShape(sel, animated);
                 radio.setChecked(sel, animated);
@@ -841,6 +886,11 @@ public class PerformanceActivity extends Activity {
             mask.setCornerRadii(radii);
             view.invalidate();
         }
+    }
+
+    /** The level indicator: five capsules (Android 16) or five rounded dots (Android 17). */
+    private LinearLayout.LayoutParams pillsLp() {
+        return Ver.SEVENTEEN ? lpMargins(dp(70), dp(10), 0, 9, 0, 2) : lpMargins(dp(136), dp(6), 0, 8, 0, 2);
     }
 
     private TextView badge(String label, int bg, int fg) {
@@ -882,7 +932,7 @@ public class PerformanceActivity extends Activity {
         final String[] levels = PerfProfiles.Memory.APPS;
         for (int i = 0; i < levels.length; i++) {
             final String level = levels[i];
-            final OptionRow row = new OptionRow(PerfWidgets.ICON_APPS, getString(titles[i]),
+            final OptionRow row = new OptionRow("apps:" + level, getString(titles[i]),
                     // ActivityManager keeps half of the limit as apps, half as empty processes.
                     getString(descs[i], mAppsLimits[i] / 2), 1 + i * 2, i, levels.length,
                     () -> chooseApps(level));
@@ -900,7 +950,7 @@ public class PerformanceActivity extends Activity {
         final int[] sizes = PerfProfiles.Memory.ZRAM;
         for (int i = 0; i < sizes.length; i++) {
             final int pct = sizes[i];
-            final OptionRow row = new OptionRow(PerfWidgets.ICON_ZRAM, zramLabel(pct),
+            final OptionRow row = new OptionRow("zram:" + pct, zramLabel(pct),
                     getString(zdesc[i]), i + 1, i, sizes.length, () -> {
                         mZramSel = pct;
                         refresh(true);
@@ -917,8 +967,7 @@ public class PerformanceActivity extends Activity {
         final int[] wbs = PerfProfiles.Memory.WB;
         for (int i = 0; i < wbs.length; i++) {
             final int mb = wbs[i];
-            final OptionRow row = new OptionRow(mb == 0 ? PerfWidgets.ICON_OFF : PerfWidgets.ICON_STORAGE,
-                    wbLabel(mb), mb == 0 ? getString(R.string.ram_wb_off_desc)
+            final OptionRow row = new OptionRow("wb:" + mb, wbLabel(mb), mb == 0 ? getString(R.string.ram_wb_off_desc)
                             : getString(R.string.ram_wb_desc, wbLabel(mb)),
                     i + 1, i, wbs.length, () -> {
                         mWbSel = mb;
@@ -1153,7 +1202,7 @@ public class PerformanceActivity extends Activity {
         ValueAnimator cornerAnim;
         Boolean selected;
 
-        OptionRow(String icon, String titleText, String descText, int level, int index, int count,
+        OptionRow(String glyph, String titleText, String descText, int level, int index, int count,
                 Runnable onClick) {
             this.level = level;
             final float big = dp(28), small = dp(8);
@@ -1169,10 +1218,11 @@ public class PerformanceActivity extends Activity {
             view.setFocusable(true);
 
             lead = new PerfWidgets.LeadIcon(PerformanceActivity.this);
-            lead.setIcon(icon);
+            lead.setGlyph(glyph);
             // Still shapes here: one turning shape (the profile's) is enough on the page.
             lead.setSpin(false);
-            lead.setColors(mC.cardHigh, mC.primary, mC.onSurfaceVariant, mC.onPrimary);
+            lead.setColors(mC.cardHigh, mC.primary, Ver.SEVENTEEN ? mC.tertiary : mC.primary,
+                    mC.onSurfaceVariant, Ver.SEVENTEEN ? mC.tertiary : mC.onSurfaceVariant, mC.onPrimary);
             view.addView(lead, lp(dp(44), dp(44)));
 
             final LinearLayout col = new LinearLayout(PerformanceActivity.this);
@@ -1180,7 +1230,7 @@ public class PerformanceActivity extends Activity {
             col.setPadding(dp(16), 0, dp(12), 0);
             final LinearLayout titleLine = new LinearLayout(PerformanceActivity.this);
             titleLine.setGravity(Gravity.CENTER_VERTICAL);
-            title = text(17, mC.onSurface, 550, 100f);
+            title = text(17, mC.onSurface, Ver.SEVENTEEN ? 600 : 550, 100f);
             title.setText(titleText);
             title.setFontFeatureSettings("tnum");
             titleLine.addView(title);
@@ -1194,7 +1244,7 @@ public class PerformanceActivity extends Activity {
             desc.setText(descText);
             col.addView(desc, lpMargins(MATCH, WRAP, 0, 2, 0, 0));
             pills = new PerfWidgets.Pills(PerformanceActivity.this);
-            col.addView(pills, lpMargins(dp(136), dp(6), 0, 8, 0, 2));
+            col.addView(pills, pillsLp());
             view.addView(col, new LinearLayout.LayoutParams(0, WRAP, 1f));
 
             radio = new PerfWidgets.Radio(PerformanceActivity.this);
@@ -1210,10 +1260,11 @@ public class PerformanceActivity extends Activity {
             desc.setTextColor(sel ? on : mC.onSurfaceVariant);
             badgeDefault.setVisibility(isDefault ? View.VISIBLE : View.GONE);
             badgeActive.setVisibility(isActive ? View.VISIBLE : View.GONE);
-            pills.set(level, mC.primary, sel
+            pills.set(level, mC.primary, Ver.SEVENTEEN ? mC.tertiary : mC.primary, sel
                     ? PerfWidgets.withAlpha(mC.onSecondaryContainer, 0.18f)
                     : (mC.night ? mC.cardHigh : PerfWidgets.withAlpha(mC.onSurface, 0.1f)));
             radio.setColors(mC.onSurfaceVariant, mC.primary);
+            radio.setTickColor(mC.onPrimary);
             if (changed) {
                 lead.setSelectedShape(sel, animated);
                 radio.setChecked(sel, animated);
@@ -1283,17 +1334,29 @@ public class PerformanceActivity extends Activity {
         for (Row r : mRows) r.update(animated);
         refreshMemory(animated);
 
-        mGauge.setLevel(active.level, active.oc, PerfWidgets.iconFor(active.id),
-                pending ? sel.level : -1, animated);
-        mGauge.setContentDescription(getString(R.string.perf_gauge_desc, active.level,
-                getString(active.title)));
-        mActiveName.setText(active.title);
+        if (Ver.SEVENTEEN) {
+            final boolean changed = mHeroGlyph != null && !mHeroGlyph.equals(sel.id);
+            mHeroGlyph = sel.id;
+            mHeroIcon.setGlyph(sel.id);
+            mHeroIcon.setColors(mC.card, sel.oc ? mC.error : mC.primary, sel.oc ? mC.error : mC.tertiary,
+                    mC.onPrimary, mC.onPrimary, sel.oc ? mC.onError : mC.onPrimary);
+            if (changed && animated) mHeroIcon.pop();
+            mHeroPills.set(Math.min(5, sel.level + 1), sel.oc ? mC.error : mC.primary,
+                    sel.oc ? mC.error : mC.tertiary, PerfWidgets.withAlpha(mC.onPrimaryContainer, 0.16f));
+            mHeroIcon.setContentDescription(getString(R.string.perf_gauge_desc, sel.level,
+                    getString(sel.title)));
+        } else {
+            mGauge.setLevel(sel.level, sel.oc, sel.id, animated);
+            mGauge.setContentDescription(getString(R.string.perf_gauge_desc, sel.level,
+                    getString(sel.title)));
+        }
+        mActiveName.setText(sel.title);
         final boolean fallbackShown = fallbackVisible();
         if (fallbackShown) {
             mActiveStatus.setText(getString(R.string.perf_fell_back_status,
                     getString(mSoc.get(mFallback).title)));
         } else if (pending) {
-            mActiveStatus.setText(getString(R.string.perf_after_restart, getString(sel.title)));
+            mActiveStatus.setText(R.string.perf_starts_after_restart);
         } else {
             mActiveStatus.setText(R.string.perf_since_restart);
         }
@@ -1305,8 +1368,15 @@ public class PerformanceActivity extends Activity {
             tv[1].setText(getString(R.string.perf_fallback_body, oc));
         }
         for (int i = 0; i < 3; i++) {
-            mLiveBar[i].setColors(PerfWidgets.withAlpha(mC.onPrimaryContainer, 0.14f),
-                    active.oc ? mC.error : mC.primary);
+            if (mLiveBar[i] != null) {
+                mLiveBar[i].setColors(PerfWidgets.withAlpha(mC.onPrimaryContainer, 0.14f),
+                        active.oc ? mC.error : mC.primary);
+            }
+            if (mLiveRing[i] != null) {
+                mLiveRing[i].setColors(PerfWidgets.withAlpha(mC.onPrimaryContainer, 0.12f),
+                        active.oc ? mC.error : mC.primary, active.oc ? mC.error : mC.tertiary,
+                        mC.onPrimaryContainer, PerfWidgets.withAlpha(mC.onPrimaryContainer, 0.75f));
+            }
             mLiveCap[i].setText(getString(R.string.perf_cap, active.cap[i]));
         }
 
@@ -1316,7 +1386,7 @@ public class PerformanceActivity extends Activity {
         final int bg = oc ? mC.errorContainer : mC.primaryContainer;
         final int fg = oc ? mC.onErrorContainer : mC.onPrimaryContainer;
         mBar.setBackground(shape(bg, dp(34)));
-        mBarIcon.setIcon(pending ? PerfWidgets.iconFor(sel.id) : PerfWidgets.ICON_RAM);
+        if (pending) mBarIcon.setGlyph(sel.id); else mBarIcon.setIcon(PerfWidgets.ICON_RAM);
         mBarIcon.setColors(bg, PerfWidgets.withAlpha(fg, 0.12f), fg, fg);
         mBarIcon.setSelectedShape(true, false);
         if (pending) mBarName.setText(sel.title); else mBarName.setText(R.string.ram_bar_title);
@@ -1385,7 +1455,7 @@ public class PerformanceActivity extends Activity {
                 mSheetIcon.setColors(mC.primaryContainer, mC.primaryContainer,
                         mC.onPrimaryContainer, mC.onPrimaryContainer);
             }
-            mSheetIcon.setIcon(PerfWidgets.iconFor(sel.id));
+            mSheetIcon.setGlyph(sel.id);
             mSheetIcon.setSelectedShape(false, false);
             mAckRow.setVisibility(sel.oc ? View.VISIBLE : View.GONE);
             updateSheetButton();
@@ -1520,7 +1590,14 @@ public class PerformanceActivity extends Activity {
         };
         for (int i = 0; i < 3; i++) {
             final int mhz = khz[i] > 100000 ? khz[i] / 1000 : khz[i];
-            if (mhz > 0) {
+            if (Ver.SEVENTEEN) {
+                if (mhz > 0) {
+                    mLiveRing[i].setValue(String.valueOf(mhz), getString(R.string.perf_mhz),
+                            mhz / (float) active.cap[i]);
+                } else {
+                    mLiveRing[i].setValue(getString(i == 2 ? R.string.perf_idle : R.string.perf_off), "", 0f);
+                }
+            } else if (mhz > 0) {
                 mLiveValue[i].setText(String.valueOf(mhz));
                 mLiveBar[i].setFraction(mhz / (float) active.cap[i]);
             } else {
