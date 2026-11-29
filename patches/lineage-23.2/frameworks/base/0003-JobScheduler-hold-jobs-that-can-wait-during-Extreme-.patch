@@ -1,0 +1,117 @@
+From 3b7195a252faf04748cba833525991546df941d8 Mon Sep 17 00:00:00 2001
+From: shahed <jamshidalinezhadian@gmail.com>
+Date: Sun, 29 Nov 2026 23:24:00 +0330
+Subject: [PATCH 3/3] JobScheduler: hold jobs that can wait during Extreme
+ charging
+
+Adds a job restriction that follows the global setting
+exynos_extreme_charging, which the device's battery settings turn on
+below 50% on a wired charger. While it is on, regular jobs (app updates,
+backups, syncs) wait, so more of the charger's current goes into the
+battery. Apps on screen or running a foreground service, user-initiated
+jobs and expedited jobs are not held, so messages and calls still come
+in. The restriction lifts on its own when the setting goes back to 0.
+---
+ .../server/job/JobSchedulerService.java       |  2 +
+ .../ExtremeChargingRestriction.java           | 72 +++++++++++++++++++
+ 2 files changed, 74 insertions(+)
+ create mode 100644 apex/jobscheduler/service/java/com/android/server/job/restrictions/ExtremeChargingRestriction.java
+
+diff --git a/apex/jobscheduler/service/java/com/android/server/job/JobSchedulerService.java b/apex/jobscheduler/service/java/com/android/server/job/JobSchedulerService.java
+index 54b9e6a..e260bd5 100644
+--- a/apex/jobscheduler/service/java/com/android/server/job/JobSchedulerService.java
++++ b/apex/jobscheduler/service/java/com/android/server/job/JobSchedulerService.java
+@@ -133,6 +133,7 @@ import com.android.server.job.controllers.RestrictingController;
+ import com.android.server.job.controllers.StateController;
+ import com.android.server.job.controllers.StorageController;
+ import com.android.server.job.controllers.TimeController;
++import com.android.server.job.restrictions.ExtremeChargingRestriction;
+ import com.android.server.job.restrictions.JobRestriction;
+ import com.android.server.job.restrictions.ThermalStatusRestriction;
+ import com.android.server.pm.UserManagerInternal;
+@@ -2722,6 +2723,7 @@ public class JobSchedulerService extends com.android.server.SystemService
+         // Create restrictions
+         mJobRestrictions = new ArrayList<>();
+         mJobRestrictions.add(new ThermalStatusRestriction(this));
++        mJobRestrictions.add(new ExtremeChargingRestriction(this));
+ 
+         // If the job store determined that it can't yet reschedule persisted jobs,
+         // we need to start watching the clock.
+diff --git a/apex/jobscheduler/service/java/com/android/server/job/restrictions/ExtremeChargingRestriction.java b/apex/jobscheduler/service/java/com/android/server/job/restrictions/ExtremeChargingRestriction.java
+new file mode 100644
+index 0000000..b5411d9
+--- /dev/null
++++ b/apex/jobscheduler/service/java/com/android/server/job/restrictions/ExtremeChargingRestriction.java
+@@ -0,0 +1,72 @@
++/*
++ * SPDX-FileCopyrightText: The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.server.job.restrictions;
++
++import android.app.job.JobInfo;
++import android.app.job.JobParameters;
++import android.app.job.JobScheduler;
++import android.database.ContentObserver;
++import android.provider.Settings;
++import android.util.IndentingPrintWriter;
++
++import com.android.server.AppSchedulingModuleThread;
++import com.android.server.job.JobSchedulerService;
++import com.android.server.job.controllers.JobStatus;
++
++/**
++ * Extreme Charging Mode: while the global setting exynos_extreme_charging is 1 (set by the
++ * device's battery settings below 50% on a charger), jobs that can wait are held so the
++ * charge goes into the battery: app updates, backups, syncs and other scheduled work.
++ * Jobs of apps on screen or with a foreground service, user-initiated jobs and expedited
++ * jobs (incoming messages and the like) keep running.
++ */
++public class ExtremeChargingRestriction extends JobRestriction {
++    private static final String SETTING = "exynos_extreme_charging";
++
++    private volatile boolean mOn;
++
++    public ExtremeChargingRestriction(JobSchedulerService service) {
++        super(service, JobParameters.STOP_REASON_DEVICE_STATE,
++                JobScheduler.PENDING_JOB_REASON_DEVICE_STATE,
++                JobParameters.INTERNAL_STOP_REASON_UNKNOWN);
++    }
++
++    @Override
++    public void onSystemServicesReady() {
++        final android.content.ContentResolver cr =
++                mService.getTestableContext().getContentResolver();
++        cr.registerContentObserver(Settings.Global.getUriFor(SETTING), false,
++                new ContentObserver(AppSchedulingModuleThread.getHandler()) {
++                    @Override
++                    public void onChange(boolean selfChange) {
++                        update(cr);
++                    }
++                });
++        update(cr);
++    }
++
++    private void update(android.content.ContentResolver cr) {
++        final boolean on = Settings.Global.getInt(cr, SETTING, 0) == 1;
++        if (on != mOn) {
++            mOn = on;
++            mService.onRestrictionStateChanged(this, on);
++        }
++    }
++
++    @Override
++    public boolean isJobRestricted(JobStatus job, int bias) {
++        if (!mOn) return false;
++        if (bias >= JobInfo.BIAS_FOREGROUND_SERVICE) return false;
++        if (job.shouldTreatAsUserInitiatedJob()) return false;
++        return !job.shouldTreatAsExpeditedJob();
++    }
++
++    @Override
++    public void dumpConstants(IndentingPrintWriter pw) {
++        pw.print("Extreme charging: ");
++        pw.println(mOn);
++    }
++}

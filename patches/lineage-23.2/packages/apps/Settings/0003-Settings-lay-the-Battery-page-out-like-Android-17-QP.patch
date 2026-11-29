@@ -1,0 +1,462 @@
+From 5dd824d4053501a3cf34af3be810273279516748 Mon Sep 17 00:00:00 2001
+From: shahed <jamshidalinezhadian@gmail.com>
+Date: Sun, 29 Nov 2026 23:10:00 +0330
+Subject: [PATCH] Settings: lay the Battery page out like Android 17 QPR2
+
+Battery usage, Battery Saver and the new Battery health entry go in a
+Battery group, the percentage switch stays on its own, and everything
+about charging moves into a Charging group: Charging optimisation (the
+device's bypass / charge limit page), Extreme Charging Mode and Screen
+saver. Battery health and Extreme Charging Mode open the device's own
+pages and take their summaries from it, so they show the measured health
+and whether extreme charging is on.
+
+Every entry gets an icon that matches this Android version.
+---
+ res/drawable-night/ic_exynos_charge.xml       | 16 +++++
+ res/drawable-night/ic_exynos_ext.xml          | 16 +++++
+ res/drawable-night/ic_exynos_health.xml       | 16 +++++
+ res/drawable/ic_exynos_charge.xml             | 16 +++++
+ res/drawable/ic_exynos_dream.xml              | 12 ++++
+ res/drawable/ic_exynos_ext.xml                | 16 +++++
+ res/drawable/ic_exynos_health.xml             | 16 +++++
+ res/drawable/ic_exynos_pct.xml                | 12 ++++
+ res/drawable/ic_exynos_saver.xml              | 12 ++++
+ res/drawable/ic_exynos_usage.xml              | 12 ++++
+ res/values/exynos7885_battery_strings.xml     | 19 ++++++
+ res/xml/power_usage_summary.xml               | 64 +++++++++++++++----
+ .../DeviceChargingPreferenceController.java   |  6 ++
+ .../DeviceExtraPreferenceController.java      | 50 +++++++++++++++
+ 14 files changed, 269 insertions(+), 14 deletions(-)
+ create mode 100644 res/drawable-night/ic_exynos_charge.xml
+ create mode 100644 res/drawable-night/ic_exynos_ext.xml
+ create mode 100644 res/drawable-night/ic_exynos_health.xml
+ create mode 100644 res/drawable/ic_exynos_charge.xml
+ create mode 100644 res/drawable/ic_exynos_dream.xml
+ create mode 100644 res/drawable/ic_exynos_ext.xml
+ create mode 100644 res/drawable/ic_exynos_health.xml
+ create mode 100644 res/drawable/ic_exynos_pct.xml
+ create mode 100644 res/drawable/ic_exynos_saver.xml
+ create mode 100644 res/drawable/ic_exynos_usage.xml
+ create mode 100644 res/values/exynos7885_battery_strings.xml
+ create mode 100644 src/com/android/settings/fuelgauge/DeviceExtraPreferenceController.java
+
+diff --git a/res/drawable-night/ic_exynos_charge.xml b/res/drawable-night/ic_exynos_charge.xml
+new file mode 100644
+index 0000000..fce7a2a
+--- /dev/null
++++ b/res/drawable-night/ic_exynos_charge.xml
+@@ -0,0 +1,16 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Settings > Battery row icon (Exynos7885 Galaxy phones). -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="40dp"
++    android:height="40dp"
++    android:viewportWidth="40"
++    android:viewportHeight="40">
++    <path
++        android:fillColor="@android:color/system_accent1_700"
++        android:pathData="M39.00,20.00 L38.76,21.23 L38.10,22.38 L37.13,23.41 L36.04,24.30 L35.01,25.09 L34.18,25.87 L33.64,26.72 L33.38,27.73 L33.34,28.91 L33.37,30.26 L33.32,31.68 L33.04,33.04 L32.46,34.21 L31.56,35.06 L30.38,35.53 L29.03,35.63 L27.62,35.45 L26.27,35.13 L25.04,34.84 L23.95,34.74 L22.97,34.94 L22.04,35.46 L21.06,36.22 L20.00,37.10 L18.83,37.90 L17.57,38.45 L16.30,38.60 L15.10,38.29 L14.04,37.55 L13.18,36.47 L12.49,35.23 L11.93,33.99 L11.38,32.90 L10.74,32.07 L9.91,31.50 L8.86,31.14 L7.60,30.87 L6.24,30.56 L4.90,30.09 L3.77,29.37 L2.96,28.40 L2.58,27.22 L2.62,25.90 L3.01,24.55 L3.59,23.26 L4.19,22.08 L4.64,21.01 L4.80,20.00 L4.64,18.99 L4.19,17.92 L3.59,16.74 L3.01,15.45 L2.62,14.10 L2.58,12.78 L2.96,11.60 L3.77,10.63 L4.90,9.91 L6.24,9.44 L7.60,9.13 L8.86,8.86 L9.91,8.50 L10.74,7.93 L11.38,7.10 L11.92,6.01 L12.49,4.77 L13.18,3.53 L14.04,2.45 L15.10,1.71 L16.30,1.40 L17.57,1.55 L18.83,2.10 L20.00,2.90 L21.06,3.78 L22.04,4.54 L22.97,5.06 L23.95,5.26 L25.04,5.16 L26.27,4.87 L27.62,4.55 L29.03,4.37 L30.38,4.47 L31.56,4.94 L32.46,5.79 L33.04,6.96 L33.32,8.32 L33.37,9.74 L33.34,11.09 L33.38,12.27 L33.64,13.28 L34.18,14.13 L35.01,14.91 L36.04,15.70 L37.13,16.59 L38.10,17.62 L38.76,18.77 Z" />
++    <group android:translateX="8" android:translateY="8" android:scaleX="1.0" android:scaleY="1.0">
++        <path
++        android:fillColor="@android:color/system_accent1_100"
++        android:pathData="M9,2h6v2h2.5c0.8,0 1.5,0.7 1.5,1.5v15c0,0.8 -0.7,1.5 -1.5,1.5h-11C5.7,22 5,21.3 5,20.5v-15C5,4.7 5.7,4 6.5,4H9zM11.6,7L8,13.5h3V18l3.8,-6.6h-3.1z" />
++    </group>
++</vector>
+diff --git a/res/drawable-night/ic_exynos_ext.xml b/res/drawable-night/ic_exynos_ext.xml
+new file mode 100644
+index 0000000..241b614
+--- /dev/null
++++ b/res/drawable-night/ic_exynos_ext.xml
+@@ -0,0 +1,16 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Settings > Battery row icon (Exynos7885 Galaxy phones). -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="40dp"
++    android:height="40dp"
++    android:viewportWidth="40"
++    android:viewportHeight="40">
++    <path
++        android:fillColor="@android:color/system_accent1_700"
++        android:pathData="M39.00,20.00 L38.82,21.23 L38.29,22.41 L37.48,23.48 L36.45,24.41 L35.31,25.20 L34.16,25.86 L33.08,26.45 L32.16,27.02 L31.42,27.63 L30.87,28.34 L30.49,29.20 L30.22,30.22 L30.00,31.40 L29.74,32.69 L29.37,34.02 L28.84,35.30 L28.11,36.45 L27.19,37.37 L26.11,37.99 L24.89,38.27 L23.62,38.20 L22.34,37.81 L21.12,37.16 L20.00,36.34 L18.99,35.45 L18.08,34.59 L17.24,33.86 L16.44,33.30 L15.60,32.96 L14.69,32.83 L13.66,32.86 L12.50,33.00 L11.21,33.15 L9.84,33.24 L8.45,33.17 L7.12,32.88 L5.92,32.35 L4.94,31.55 L4.24,30.53 L3.85,29.32 L3.77,28.00 L3.96,26.64 L4.36,25.31 L4.88,24.05 L5.42,22.90 L5.89,21.86 L6.21,20.90 L6.32,20.00 L6.21,19.10 L5.89,18.14 L5.42,17.10 L4.88,15.95 L4.36,14.69 L3.96,13.36 L3.77,12.00 L3.85,10.68 L4.24,9.47 L4.94,8.45 L5.92,7.65 L7.12,7.12 L8.45,6.83 L9.84,6.76 L11.21,6.85 L12.49,7.00 L13.66,7.14 L14.69,7.17 L15.60,7.04 L16.44,6.70 L17.24,6.14 L18.08,5.41 L18.99,4.55 L20.00,3.66 L21.12,2.84 L22.34,2.19 L23.62,1.80 L24.89,1.73 L26.11,2.01 L27.19,2.63 L28.11,3.55 L28.84,4.70 L29.37,5.98 L29.74,7.31 L30.00,8.60 L30.22,9.78 L30.49,10.80 L30.87,11.66 L31.42,12.37 L32.16,12.98 L33.08,13.55 L34.16,14.14 L35.31,14.80 L36.45,15.59 L37.48,16.52 L38.29,17.59 L38.82,18.77 Z" />
++    <group android:translateX="8" android:translateY="8" android:scaleX="1.0" android:scaleY="1.0">
++        <path
++        android:fillColor="@android:color/system_accent1_100"
++        android:pathData="M13,2L4,14h6l-1,8 9,-12h-6zM1,8h4v2H1zM0,12h3v2H0zM1,16h3v2H1z" />
++    </group>
++</vector>
+diff --git a/res/drawable-night/ic_exynos_health.xml b/res/drawable-night/ic_exynos_health.xml
+new file mode 100644
+index 0000000..2be809f
+--- /dev/null
++++ b/res/drawable-night/ic_exynos_health.xml
+@@ -0,0 +1,16 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Settings > Battery row icon (Exynos7885 Galaxy phones). -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="40dp"
++    android:height="40dp"
++    android:viewportWidth="40"
++    android:viewportHeight="40">
++    <path
++        android:fillColor="@android:color/system_accent1_700"
++        android:pathData="M39.00,20.00 L38.68,21.22 L37.90,22.36 L37.04,23.39 L36.52,24.43 L36.46,25.59 L36.68,26.91 L36.79,28.28 L36.45,29.50 L35.57,30.40 L34.32,30.99 L33.07,31.46 L32.09,32.09 L31.46,33.07 L30.99,34.32 L30.40,35.57 L29.50,36.45 L28.28,36.79 L26.91,36.68 L25.59,36.46 L24.43,36.52 L23.39,37.04 L22.36,37.90 L21.22,38.68 L20.00,39.00 L18.78,38.68 L17.64,37.90 L16.61,37.04 L15.57,36.52 L14.41,36.46 L13.09,36.68 L11.72,36.79 L10.50,36.45 L9.60,35.57 L9.01,34.32 L8.54,33.07 L7.91,32.09 L6.93,31.46 L5.68,30.99 L4.43,30.40 L3.55,29.50 L3.21,28.28 L3.32,26.91 L3.54,25.59 L3.48,24.43 L2.96,23.39 L2.10,22.36 L1.32,21.22 L1.00,20.00 L1.32,18.78 L2.10,17.64 L2.96,16.61 L3.48,15.57 L3.54,14.41 L3.32,13.09 L3.21,11.72 L3.55,10.50 L4.43,9.60 L5.68,9.01 L6.93,8.54 L7.91,7.91 L8.54,6.93 L9.01,5.68 L9.60,4.43 L10.50,3.55 L11.72,3.21 L13.09,3.32 L14.41,3.54 L15.57,3.48 L16.61,2.96 L17.64,2.10 L18.78,1.32 L20.00,1.00 L21.22,1.32 L22.36,2.10 L23.39,2.96 L24.43,3.48 L25.59,3.54 L26.91,3.32 L28.28,3.21 L29.50,3.55 L30.40,4.43 L30.99,5.68 L31.46,6.93 L32.09,7.91 L33.07,8.54 L34.32,9.01 L35.57,9.60 L36.45,10.50 L36.79,11.72 L36.68,13.09 L36.46,14.41 L36.52,15.57 L37.04,16.61 L37.90,17.64 L38.68,18.78 Z" />
++    <group android:translateX="8" android:translateY="8" android:scaleX="1.0" android:scaleY="1.0">
++        <path
++        android:fillColor="@android:color/system_accent1_100"
++        android:pathData="M9,2h6v2h1a2,2 0,0 1,2 2v14a2,2 0,0 1,-2 2H8a2,2 0,0 1,-2 -2V6a2,2 0,0 1,2 -2h1zM8,6v14h8V6zM9.5,12h5v7h-5z" />
++    </group>
++</vector>
+diff --git a/res/drawable/ic_exynos_charge.xml b/res/drawable/ic_exynos_charge.xml
+new file mode 100644
+index 0000000..936c586
+--- /dev/null
++++ b/res/drawable/ic_exynos_charge.xml
+@@ -0,0 +1,16 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Settings > Battery row icon (Exynos7885 Galaxy phones). -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="40dp"
++    android:height="40dp"
++    android:viewportWidth="40"
++    android:viewportHeight="40">
++    <path
++        android:fillColor="@android:color/system_accent1_100"
++        android:pathData="M39.00,20.00 L38.76,21.23 L38.10,22.38 L37.13,23.41 L36.04,24.30 L35.01,25.09 L34.18,25.87 L33.64,26.72 L33.38,27.73 L33.34,28.91 L33.37,30.26 L33.32,31.68 L33.04,33.04 L32.46,34.21 L31.56,35.06 L30.38,35.53 L29.03,35.63 L27.62,35.45 L26.27,35.13 L25.04,34.84 L23.95,34.74 L22.97,34.94 L22.04,35.46 L21.06,36.22 L20.00,37.10 L18.83,37.90 L17.57,38.45 L16.30,38.60 L15.10,38.29 L14.04,37.55 L13.18,36.47 L12.49,35.23 L11.93,33.99 L11.38,32.90 L10.74,32.07 L9.91,31.50 L8.86,31.14 L7.60,30.87 L6.24,30.56 L4.90,30.09 L3.77,29.37 L2.96,28.40 L2.58,27.22 L2.62,25.90 L3.01,24.55 L3.59,23.26 L4.19,22.08 L4.64,21.01 L4.80,20.00 L4.64,18.99 L4.19,17.92 L3.59,16.74 L3.01,15.45 L2.62,14.10 L2.58,12.78 L2.96,11.60 L3.77,10.63 L4.90,9.91 L6.24,9.44 L7.60,9.13 L8.86,8.86 L9.91,8.50 L10.74,7.93 L11.38,7.10 L11.92,6.01 L12.49,4.77 L13.18,3.53 L14.04,2.45 L15.10,1.71 L16.30,1.40 L17.57,1.55 L18.83,2.10 L20.00,2.90 L21.06,3.78 L22.04,4.54 L22.97,5.06 L23.95,5.26 L25.04,5.16 L26.27,4.87 L27.62,4.55 L29.03,4.37 L30.38,4.47 L31.56,4.94 L32.46,5.79 L33.04,6.96 L33.32,8.32 L33.37,9.74 L33.34,11.09 L33.38,12.27 L33.64,13.28 L34.18,14.13 L35.01,14.91 L36.04,15.70 L37.13,16.59 L38.10,17.62 L38.76,18.77 Z" />
++    <group android:translateX="8" android:translateY="8" android:scaleX="1.0" android:scaleY="1.0">
++        <path
++        android:fillColor="@android:color/system_accent1_900"
++        android:pathData="M9,2h6v2h2.5c0.8,0 1.5,0.7 1.5,1.5v15c0,0.8 -0.7,1.5 -1.5,1.5h-11C5.7,22 5,21.3 5,20.5v-15C5,4.7 5.7,4 6.5,4H9zM11.6,7L8,13.5h3V18l3.8,-6.6h-3.1z" />
++    </group>
++</vector>
+diff --git a/res/drawable/ic_exynos_dream.xml b/res/drawable/ic_exynos_dream.xml
+new file mode 100644
+index 0000000..26d18ef
+--- /dev/null
++++ b/res/drawable/ic_exynos_dream.xml
+@@ -0,0 +1,12 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Settings > Battery row icon (Exynos7885 Galaxy phones). -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24"
++    android:tint="?android:attr/colorControlNormal">
++    <path
++        android:fillColor="@android:color/white"
++        android:pathData="M4,5h16c0.6,0 1,0.4 1,1v10c0,0.6 -0.4,1 -1,1h-6v2h3v2H7v-2h3v-2H4c-0.6,0 -1,-0.4 -1,-1V6c0,-0.6 0.4,-1 1,-1zM5,7v8h14V7zM14.5,8a3,3 0,1 0,1.8 5.4A3.5,3.5 0,0 1,14.5 8z" />
++</vector>
+diff --git a/res/drawable/ic_exynos_ext.xml b/res/drawable/ic_exynos_ext.xml
+new file mode 100644
+index 0000000..928e966
+--- /dev/null
++++ b/res/drawable/ic_exynos_ext.xml
+@@ -0,0 +1,16 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Settings > Battery row icon (Exynos7885 Galaxy phones). -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="40dp"
++    android:height="40dp"
++    android:viewportWidth="40"
++    android:viewportHeight="40">
++    <path
++        android:fillColor="@android:color/system_accent1_100"
++        android:pathData="M39.00,20.00 L38.82,21.23 L38.29,22.41 L37.48,23.48 L36.45,24.41 L35.31,25.20 L34.16,25.86 L33.08,26.45 L32.16,27.02 L31.42,27.63 L30.87,28.34 L30.49,29.20 L30.22,30.22 L30.00,31.40 L29.74,32.69 L29.37,34.02 L28.84,35.30 L28.11,36.45 L27.19,37.37 L26.11,37.99 L24.89,38.27 L23.62,38.20 L22.34,37.81 L21.12,37.16 L20.00,36.34 L18.99,35.45 L18.08,34.59 L17.24,33.86 L16.44,33.30 L15.60,32.96 L14.69,32.83 L13.66,32.86 L12.50,33.00 L11.21,33.15 L9.84,33.24 L8.45,33.17 L7.12,32.88 L5.92,32.35 L4.94,31.55 L4.24,30.53 L3.85,29.32 L3.77,28.00 L3.96,26.64 L4.36,25.31 L4.88,24.05 L5.42,22.90 L5.89,21.86 L6.21,20.90 L6.32,20.00 L6.21,19.10 L5.89,18.14 L5.42,17.10 L4.88,15.95 L4.36,14.69 L3.96,13.36 L3.77,12.00 L3.85,10.68 L4.24,9.47 L4.94,8.45 L5.92,7.65 L7.12,7.12 L8.45,6.83 L9.84,6.76 L11.21,6.85 L12.49,7.00 L13.66,7.14 L14.69,7.17 L15.60,7.04 L16.44,6.70 L17.24,6.14 L18.08,5.41 L18.99,4.55 L20.00,3.66 L21.12,2.84 L22.34,2.19 L23.62,1.80 L24.89,1.73 L26.11,2.01 L27.19,2.63 L28.11,3.55 L28.84,4.70 L29.37,5.98 L29.74,7.31 L30.00,8.60 L30.22,9.78 L30.49,10.80 L30.87,11.66 L31.42,12.37 L32.16,12.98 L33.08,13.55 L34.16,14.14 L35.31,14.80 L36.45,15.59 L37.48,16.52 L38.29,17.59 L38.82,18.77 Z" />
++    <group android:translateX="8" android:translateY="8" android:scaleX="1.0" android:scaleY="1.0">
++        <path
++        android:fillColor="@android:color/system_accent1_900"
++        android:pathData="M13,2L4,14h6l-1,8 9,-12h-6zM1,8h4v2H1zM0,12h3v2H0zM1,16h3v2H1z" />
++    </group>
++</vector>
+diff --git a/res/drawable/ic_exynos_health.xml b/res/drawable/ic_exynos_health.xml
+new file mode 100644
+index 0000000..ba434d5
+--- /dev/null
++++ b/res/drawable/ic_exynos_health.xml
+@@ -0,0 +1,16 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Settings > Battery row icon (Exynos7885 Galaxy phones). -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="40dp"
++    android:height="40dp"
++    android:viewportWidth="40"
++    android:viewportHeight="40">
++    <path
++        android:fillColor="@android:color/system_accent1_100"
++        android:pathData="M39.00,20.00 L38.68,21.22 L37.90,22.36 L37.04,23.39 L36.52,24.43 L36.46,25.59 L36.68,26.91 L36.79,28.28 L36.45,29.50 L35.57,30.40 L34.32,30.99 L33.07,31.46 L32.09,32.09 L31.46,33.07 L30.99,34.32 L30.40,35.57 L29.50,36.45 L28.28,36.79 L26.91,36.68 L25.59,36.46 L24.43,36.52 L23.39,37.04 L22.36,37.90 L21.22,38.68 L20.00,39.00 L18.78,38.68 L17.64,37.90 L16.61,37.04 L15.57,36.52 L14.41,36.46 L13.09,36.68 L11.72,36.79 L10.50,36.45 L9.60,35.57 L9.01,34.32 L8.54,33.07 L7.91,32.09 L6.93,31.46 L5.68,30.99 L4.43,30.40 L3.55,29.50 L3.21,28.28 L3.32,26.91 L3.54,25.59 L3.48,24.43 L2.96,23.39 L2.10,22.36 L1.32,21.22 L1.00,20.00 L1.32,18.78 L2.10,17.64 L2.96,16.61 L3.48,15.57 L3.54,14.41 L3.32,13.09 L3.21,11.72 L3.55,10.50 L4.43,9.60 L5.68,9.01 L6.93,8.54 L7.91,7.91 L8.54,6.93 L9.01,5.68 L9.60,4.43 L10.50,3.55 L11.72,3.21 L13.09,3.32 L14.41,3.54 L15.57,3.48 L16.61,2.96 L17.64,2.10 L18.78,1.32 L20.00,1.00 L21.22,1.32 L22.36,2.10 L23.39,2.96 L24.43,3.48 L25.59,3.54 L26.91,3.32 L28.28,3.21 L29.50,3.55 L30.40,4.43 L30.99,5.68 L31.46,6.93 L32.09,7.91 L33.07,8.54 L34.32,9.01 L35.57,9.60 L36.45,10.50 L36.79,11.72 L36.68,13.09 L36.46,14.41 L36.52,15.57 L37.04,16.61 L37.90,17.64 L38.68,18.78 Z" />
++    <group android:translateX="8" android:translateY="8" android:scaleX="1.0" android:scaleY="1.0">
++        <path
++        android:fillColor="@android:color/system_accent1_900"
++        android:pathData="M9,2h6v2h1a2,2 0,0 1,2 2v14a2,2 0,0 1,-2 2H8a2,2 0,0 1,-2 -2V6a2,2 0,0 1,2 -2h1zM8,6v14h8V6zM9.5,12h5v7h-5z" />
++    </group>
++</vector>
+diff --git a/res/drawable/ic_exynos_pct.xml b/res/drawable/ic_exynos_pct.xml
+new file mode 100644
+index 0000000..cf5c9a0
+--- /dev/null
++++ b/res/drawable/ic_exynos_pct.xml
+@@ -0,0 +1,12 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Settings > Battery row icon (Exynos7885 Galaxy phones). -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24"
++    android:tint="?android:attr/colorControlNormal">
++    <path
++        android:fillColor="@android:color/white"
++        android:pathData="M7,11a3,3 0,1 1,0 -6a3,3 0,0 1,0 6zM7,9a1,1 0,1 0,0 -2a1,1 0,0 0,0 2zM17,19a3,3 0,1 1,0 -6a3,3 0,0 1,0 6zM17,17a1,1 0,1 0,0 -2a1,1 0,0 0,0 2zM5.4,18.6L18.6,5.4 20,6.8 6.8,20z" />
++</vector>
+diff --git a/res/drawable/ic_exynos_saver.xml b/res/drawable/ic_exynos_saver.xml
+new file mode 100644
+index 0000000..3428f2c
+--- /dev/null
++++ b/res/drawable/ic_exynos_saver.xml
+@@ -0,0 +1,12 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Settings > Battery row icon (Exynos7885 Galaxy phones). -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24"
++    android:tint="?android:attr/colorControlNormal">
++    <path
++        android:fillColor="@android:color/white"
++        android:pathData="M9,2h6v2h2.5c0.8,0 1.5,0.7 1.5,1.5v15c0,0.8 -0.7,1.5 -1.5,1.5h-11C5.7,22 5,21.3 5,20.5v-15C5,4.7 5.7,4 6.5,4H9zM7,6v14h10V6zM11,9h2v3h3v2h-3v3h-2v-3H8v-2h3z" />
++</vector>
+diff --git a/res/drawable/ic_exynos_usage.xml b/res/drawable/ic_exynos_usage.xml
+new file mode 100644
+index 0000000..cb45a0a
+--- /dev/null
++++ b/res/drawable/ic_exynos_usage.xml
+@@ -0,0 +1,12 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Settings > Battery row icon (Exynos7885 Galaxy phones). -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24"
++    android:tint="?android:attr/colorControlNormal">
++    <path
++        android:fillColor="@android:color/white"
++        android:pathData="M5,20V10h3v10zM10.5,20V4h3v16zM16,20v-7h3v7z" />
++</vector>
+diff --git a/res/values/exynos7885_battery_strings.xml b/res/values/exynos7885_battery_strings.xml
+new file mode 100644
+index 0000000..0ff24e8
+--- /dev/null
++++ b/res/values/exynos7885_battery_strings.xml
+@@ -0,0 +1,19 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: The LineageOS Project
++     SPDX-License-Identifier: Apache-2.0
++
++     Battery page entries of the Exynos7885 Galaxy phones, in a file of their own so the
++     patch does not depend on the ROM's strings files.
++-->
++<resources>
++    <string name="exynos_battery_category">Battery</string>
++    <string name="exynos_charging_category">Charging</string>
++    <string name="exynos_charging_optimisation">Charging optimisation</string>
++    <string name="exynos_battery_health">Battery health</string>
++    <string name="exynos_battery_health_summary">See your battery\'s health and capacity</string>
++    <string name="exynos_battery_health_keywords">battery health, capacity, cycles, battery age, wear</string>
++    <string name="exynos_extreme_charging">Extreme Charging Mode</string>
++    <string name="exynos_extreme_charging_summary">Increase your charging speed</string>
++    <string name="exynos_extreme_charging_keywords">extreme charging, fast charge, charging speed</string>
++</resources>
+diff --git a/res/xml/power_usage_summary.xml b/res/xml/power_usage_summary.xml
+index 5c4c84a..0c5e3d6 100644
+--- a/res/xml/power_usage_summary.xml
++++ b/res/xml/power_usage_summary.xml
+@@ -44,11 +44,13 @@
+         android:title="@string/summary_placeholder"
+         settings:controller="com.android.settings.fuelgauge.batterytip.BatteryTipPreferenceController" />
+ 
+-    <com.android.settingslib.widget.UntitledPreferenceCategory
+-        android:key="power_usage_summary_category">
++    <PreferenceCategory
++        android:key="power_usage_summary_category"
++        android:title="@string/exynos_battery_category">
+         <Preference
+             android:fragment="com.android.settings.fuelgauge.batteryusage.PowerUsageAdvanced"
+             android:key="battery_usage_summary"
++            android:icon="@drawable/ic_exynos_usage"
+             android:title="@string/advanced_battery_preference_title"
+             android:summary="@string/advanced_battery_preference_summary"
+             settings:keywords="@string/keywords_battery_usage" />
+@@ -56,10 +58,23 @@
+         <Preference
+             android:fragment="com.android.settings.fuelgauge.batterysaver.BatterySaverSettings"
+             android:key="battery_saver_summary"
++            android:icon="@drawable/ic_exynos_saver"
+             android:title="@string/battery_saver"
+             settings:keywords="@string/keywords_battery_saver"
+             settings:controller="com.android.settings.fuelgauge.BatterySaverController" />
+ 
++        <!-- Battery health: the device's own page with the battery's measured health
++             (ExynosParts on the Exynos7885 Galaxy phones). -->
++        <Preference
++            android:key="battery_health"
++            android:icon="@drawable/ic_exynos_health"
++            android:title="@string/exynos_battery_health"
++            android:summary="@string/exynos_battery_health_summary"
++            settings:keywords="@string/exynos_battery_health_keywords"
++            settings:controller="com.android.settings.fuelgauge.DeviceExtraPreferenceController">
++            <intent android:action="org.lineageos.settings.action.BATTERY_HEALTH" />
++        </Preference>
++
+         <Preference
+             android:fragment="com.android.settings.fuelgauge.SmartBatterySettings"
+             android:key="smart_battery_manager"
+@@ -72,22 +87,46 @@
+             android:key="battery_lights"
+             settings:requiresConfig="@*lineageos.platform:integer/config_deviceLightCapabilities"
+             settings:requiresConfigMask="64" />
+-    </com.android.settingslib.widget.UntitledPreferenceCategory>
++    </PreferenceCategory>
+ 
+     <com.android.settingslib.widget.UntitledPreferenceCategory
+-        android:key="charging_category">
++        android:key="percentage_category">
++        <SwitchPreferenceCompat
++            android:key="status_bar_show_battery_percent"
++            android:icon="@drawable/ic_exynos_pct"
++            android:title="@string/battery_percentage"
++            android:summary="@string/battery_percentage_description"
++            settings:controller="com.android.settings.display.BatteryPercentagePreferenceController" />
++    </com.android.settingslib.widget.UntitledPreferenceCategory>
++
++    <PreferenceCategory
++        android:key="charging_category"
++        android:title="@string/exynos_charging_category">
+         <!-- Charging: bypass, charging control and charging speed on one page, provided by
+              the device (ExynosParts on the Exynos7885 Galaxy phones). When a device provides
+              it, the two stock entries below hide themselves. -->
+         <Preference
+             android:key="device_charging"
+-            android:title="@string/device_charging_title"
++            android:icon="@drawable/ic_exynos_charge"
++            android:title="@string/exynos_charging_optimisation"
+             android:summary="@string/device_charging_summary"
+             settings:keywords="@string/device_charging_keywords"
+             settings:controller="com.android.settings.fuelgauge.DeviceChargingPreferenceController">
+             <intent android:action="org.lineageos.settings.action.DEVICE_CHARGING" />
+         </Preference>
+ 
++        <!-- Extreme Charging Mode (ExynosParts): below 50% on a charger, background work
++             that can wait is held back for a faster charge. -->
++        <Preference
++            android:key="extreme_charging"
++            android:icon="@drawable/ic_exynos_ext"
++            android:title="@string/exynos_extreme_charging"
++            android:summary="@string/exynos_extreme_charging_summary"
++            settings:keywords="@string/exynos_extreme_charging_keywords"
++            settings:controller="com.android.settings.fuelgauge.DeviceExtraPreferenceController">
++            <intent android:action="org.lineageos.settings.action.EXTREME_CHARGING" />
++        </Preference>
++
+         <!-- Charging control -->
+         <lineageos.preference.LineagePartsPreference
+             android:key="charging_control"
+@@ -102,16 +141,13 @@
+             android:title="@*lineageos.platform:string/charging_speed"
+             settings:controller="com.android.settings.fuelgauge.ChargingSpeedPreferenceController"
+             settings:requiresService="lineagehealth" />
+-    </com.android.settingslib.widget.UntitledPreferenceCategory>
+ 
+-    <com.android.settingslib.widget.UntitledPreferenceCategory
+-        android:key="percentage_category">
+-        <SwitchPreferenceCompat
+-            android:key="status_bar_show_battery_percent"
+-            android:title="@string/battery_percentage"
+-            android:summary="@string/battery_percentage_description"
+-            settings:controller="com.android.settings.display.BatteryPercentagePreferenceController" />
+-    </com.android.settingslib.widget.UntitledPreferenceCategory>
++        <Preference
++            android:key="battery_screensaver"
++            android:icon="@drawable/ic_exynos_dream"
++            android:title="@string/screensaver_settings_title"
++            android:fragment="com.android.settings.dream.DreamSettings" />
++    </PreferenceCategory>
+ 
+     <Preference
+         android:key="battery_info"
+diff --git a/src/com/android/settings/fuelgauge/DeviceChargingPreferenceController.java b/src/com/android/settings/fuelgauge/DeviceChargingPreferenceController.java
+index 5347a4c..5c1fc49 100644
+--- a/src/com/android/settings/fuelgauge/DeviceChargingPreferenceController.java
++++ b/src/com/android/settings/fuelgauge/DeviceChargingPreferenceController.java
+@@ -35,6 +35,12 @@ public class DeviceChargingPreferenceController extends BasePreferenceController
+         return new Intent(ACTION).resolveActivity(context.getPackageManager()) != null;
+     }
+ 
++    @Override
++    public CharSequence getSummary() {
++        final CharSequence summary = DeviceExtraPreferenceController.deviceSummary(mContext, getPreferenceKey());
++        return summary != null ? summary : super.getSummary();
++    }
++
+     @Override
+     public int getAvailabilityStatus() {
+         return isProvided(mContext) ? AVAILABLE : UNSUPPORTED_ON_DEVICE;
+diff --git a/src/com/android/settings/fuelgauge/DeviceExtraPreferenceController.java b/src/com/android/settings/fuelgauge/DeviceExtraPreferenceController.java
+new file mode 100644
+index 0000000..18b8222
+--- /dev/null
++++ b/src/com/android/settings/fuelgauge/DeviceExtraPreferenceController.java
+@@ -0,0 +1,50 @@
++/*
++ * SPDX-FileCopyrightText: The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.settings.fuelgauge;
++
++import android.content.Context;
++import android.net.Uri;
++import android.os.Bundle;
++
++import com.android.settings.core.BasePreferenceController;
++
++/**
++ * An entry on the Battery page that opens one of the device's own pages (Battery health,
++ * Extreme Charging Mode). Shown only when the device ships the page; its summary comes
++ * from the device, so it follows the battery.
++ */
++public class DeviceExtraPreferenceController extends BasePreferenceController {
++
++    private static final Uri SUMMARY_URI =
++            Uri.parse("content://org.lineageos.settings.exynos.battery");
++
++    public DeviceExtraPreferenceController(Context context, String key) {
++        super(context, key);
++    }
++
++    /** The device's summary for the entry with this key, or null. */
++    static CharSequence deviceSummary(Context context, String key) {
++        try {
++            final Bundle b = context.getContentResolver().call(SUMMARY_URI,
++                    "getDynamicSummary", key, null);
++            return b != null ? b.getString("com.android.settings.summary") : null;
++        } catch (Exception e) {
++            return null;
++        }
++    }
++
++    @Override
++    public int getAvailabilityStatus() {
++        return mContext.getPackageManager().resolveContentProvider(
++                SUMMARY_URI.getAuthority(), 0) != null ? AVAILABLE : UNSUPPORTED_ON_DEVICE;
++    }
++
++    @Override
++    public CharSequence getSummary() {
++        final CharSequence summary = deviceSummary(mContext, getPreferenceKey());
++        return summary != null ? summary : super.getSummary();
++    }
++}
