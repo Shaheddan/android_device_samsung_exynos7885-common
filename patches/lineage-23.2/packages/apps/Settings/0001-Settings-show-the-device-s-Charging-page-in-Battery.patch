@@ -1,0 +1,134 @@
+From 87930eeccc1130b408c44c5e71a9a1066ef6da79 Mon Sep 17 00:00:00 2001
+From: shahed <jamshidalinezhadian@gmail.com>
+Date: Sat, 14 Nov 2026 18:17:22 +0330
+Subject: [PATCH 1/2] Settings: show the device's Charging page in Battery
+
+The Exynos7885 Galaxy phones keep bypass charging, charging control and
+charging speed together on one page in ExynosParts. Add an entry for it
+under Battery when a device ships an activity for
+org.lineageos.settings.action.DEVICE_CHARGING, and hide LineageParts'
+charging control entry and the charging speed list in that case so they
+don't show up twice.
+---
+ res/values/exynos7885_charging_strings.xml    |  8 +++
+ res/xml/power_usage_summary.xml               | 12 +++++
+ .../ChargingSpeedPreferenceController.java    |  4 ++
+ .../DeviceChargingPreferenceController.java   | 53 +++++++++++++++++++
+ 4 files changed, 77 insertions(+)
+ create mode 100644 res/values/exynos7885_charging_strings.xml
+ create mode 100644 src/com/android/settings/fuelgauge/DeviceChargingPreferenceController.java
+
+diff --git a/res/values/exynos7885_charging_strings.xml b/res/values/exynos7885_charging_strings.xml
+new file mode 100644
+index 0000000..ffbeba5
+--- /dev/null
++++ b/res/values/exynos7885_charging_strings.xml
+@@ -0,0 +1,8 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Device charging page (bypass, charging control and speed in one place).
++     In a file of its own so the patch does not depend on the ROM's strings files. -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="device_charging_title">Charging</string>
++    <string name="device_charging_summary">Bypass charging, charge limit, schedules and speed</string>
++    <string name="device_charging_keywords">bypass, charging control, charge limit, charging speed, fast charging</string>
++</resources>
+diff --git a/res/xml/power_usage_summary.xml b/res/xml/power_usage_summary.xml
+index 950ca2d..5c4c84a 100644
+--- a/res/xml/power_usage_summary.xml
++++ b/res/xml/power_usage_summary.xml
+@@ -76,6 +76,18 @@
+ 
+     <com.android.settingslib.widget.UntitledPreferenceCategory
+         android:key="charging_category">
++        <!-- Charging: bypass, charging control and charging speed on one page, provided by
++             the device (ExynosParts on the Exynos7885 Galaxy phones). When a device provides
++             it, the two stock entries below hide themselves. -->
++        <Preference
++            android:key="device_charging"
++            android:title="@string/device_charging_title"
++            android:summary="@string/device_charging_summary"
++            settings:keywords="@string/device_charging_keywords"
++            settings:controller="com.android.settings.fuelgauge.DeviceChargingPreferenceController">
++            <intent android:action="org.lineageos.settings.action.DEVICE_CHARGING" />
++        </Preference>
++
+         <!-- Charging control -->
+         <lineageos.preference.LineagePartsPreference
+             android:key="charging_control"
+diff --git a/src/com/android/settings/fuelgauge/ChargingSpeedPreferenceController.java b/src/com/android/settings/fuelgauge/ChargingSpeedPreferenceController.java
+index a120ca6..ba181cb 100644
+--- a/src/com/android/settings/fuelgauge/ChargingSpeedPreferenceController.java
++++ b/src/com/android/settings/fuelgauge/ChargingSpeedPreferenceController.java
+@@ -82,6 +82,10 @@ public class ChargingSpeedPreferenceController extends BasePreferenceController
+ 
+     @Override
+     public int getAvailabilityStatus() {
++        // The device's own Charging page already contains charging speed.
++        if (DeviceChargingPreferenceController.isProvided(mContext)) {
++            return CONDITIONALLY_UNAVAILABLE;
++        }
+         return mHealthInterface != null && mHealthInterface.isFastChargeSupported()
+                 ? AVAILABLE : UNSUPPORTED_ON_DEVICE;
+     }
+diff --git a/src/com/android/settings/fuelgauge/DeviceChargingPreferenceController.java b/src/com/android/settings/fuelgauge/DeviceChargingPreferenceController.java
+new file mode 100644
+index 0000000..5347a4c
+--- /dev/null
++++ b/src/com/android/settings/fuelgauge/DeviceChargingPreferenceController.java
+@@ -0,0 +1,53 @@
++/*
++ * SPDX-FileCopyrightText: The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.settings.fuelgauge;
++
++import android.content.Context;
++import android.content.Intent;
++
++import androidx.preference.Preference;
++import androidx.preference.PreferenceScreen;
++
++import com.android.settings.core.BasePreferenceController;
++
++/**
++ * Shows the device's own Charging page (bypass charging, charging control and charging
++ * speed together) when the device ships one, and hides the stock charging control and
++ * charging speed entries in that case.
++ */
++public class DeviceChargingPreferenceController extends BasePreferenceController {
++
++    public static final String ACTION = "org.lineageos.settings.action.DEVICE_CHARGING";
++
++    // LineageParts' charging control entry on the same screen. It has no controller of its
++    // own here, so this one hides it when the device page covers charging control.
++    private static final String KEY_CHARGING_CONTROL = "charging_control";
++
++    public DeviceChargingPreferenceController(Context context, String key) {
++        super(context, key);
++    }
++
++    /** Whether an installed app handles the device charging page. */
++    public static boolean isProvided(Context context) {
++        return new Intent(ACTION).resolveActivity(context.getPackageManager()) != null;
++    }
++
++    @Override
++    public int getAvailabilityStatus() {
++        return isProvided(mContext) ? AVAILABLE : UNSUPPORTED_ON_DEVICE;
++    }
++
++    @Override
++    public void displayPreference(PreferenceScreen screen) {
++        super.displayPreference(screen);
++        if (isProvided(mContext)) {
++            Preference chargingControl = screen.findPreference(KEY_CHARGING_CONTROL);
++            if (chargingControl != null) {
++                chargingControl.setVisible(false);
++            }
++        }
++    }
++}
+-- 
+2.43.0
+
