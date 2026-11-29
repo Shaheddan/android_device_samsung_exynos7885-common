@@ -1,0 +1,5 @@
+# Settings > Battery > Battery health (ExynosParts) reads what One UI saved about the
+# battery in /efs/FactoryApp: its state of health, total discharge (cycles), age and
+# charger connection count. Read only.
+allow system_app sec_efs_file:dir { getattr search };
+allow system_app sec_efs_file:file r_file_perms;

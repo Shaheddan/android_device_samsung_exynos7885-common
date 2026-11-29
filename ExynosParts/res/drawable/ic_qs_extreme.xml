@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Extreme charging: a fast bolt with speed lines (Quick Settings tile, tinted by SystemUI). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M14,2L6,13.5h5L10,22l8.5,-12H13.5zM1,8.5h4v1.8H1zM0,12.1h3.5v1.8H0zM1,15.7h3v1.8H1z" />
+</vector>
