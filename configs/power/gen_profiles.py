@@ -16,13 +16,15 @@
 # raise them. "Touch" is what INTERACTION holds while the screen is touched; "launch" is
 # the app launch boost (full speed for that many ms). 9999999 means "the cap".
 #
-# Gaming: while a game is in front, Android sends the power HAL the GAME mode and these
-# files hold a clock floor for it: Smooth's touch clocks at least, the profile's own touch
-# clocks if they are higher (Fast for Max, the stock caps for the overclock profiles).
-# Every GAME action is switched by persist.exynos.perf.gaming (Settings > System >
-# Performance > Gaming boost), which the HAL reads each time a game comes to the front, so
-# turning it on or off needs no restart. Init sets it to false at boot when it was never
-# set, since the HAL counts an unset switch as on.
+# Gaming: while a game is in front, Android sends the power HAL the GAME mode. GAME starts
+# one GAME_<level> hint, the gaming level picked in Settings > System > Performance, which
+# holds a clock floor until the game leaves the screen (libperfmgr ends the hints a hint
+# started when that hint ends: patches/.../hardware/google/pixel). Init turns the level
+# and the Gaming boost switch (persist.exynos.perf.game_level, persist.exynos.perf.gaming)
+# into one exynos.perf.game.<level> property per level, true for the one in use; the HAL
+# reads them each time a game comes to the front, so changing either needs no restart.
+# A level never goes above the profile's caps: on a profile without overclock, the
+# overclock levels hold Max, and Overclock 2 holds Overclock 1 on Overclock 1.
 
 import json
 import os
@@ -74,19 +76,16 @@ BOOST = {
 
 PROFILES = ['stock', 'light', 'smooth', 'fast', 'max', 'oc1', 'oc2']
 
-GAMING_PROP = 'persist.exynos.perf.gaming'
+# Gaming levels, in the order of the Settings page.
+LEVELS = ['light', 'smooth', 'fast', 'max', 'oc1', 'oc2']
 
 
-def game_floor(s, name):
-    """The clocks a game is held at with this profile (see the note at the top)."""
-    smooth = s['touch']['smooth']
-    if name in ('stock', 'light', 'smooth'):
-        own = smooth
-    elif name in ('fast', 'max'):
-        own = s['touch']['fast']
-    else:
-        own = s['stock']
-    return tuple(max(a, b) for a, b in zip(smooth, own))
+def game_floor(s, name, level):
+    """The clocks a game is held at on this level with this profile (see the note at the top)."""
+    want = {'light': s['touch']['light'], 'smooth': s['touch']['smooth'], 'fast': s['touch']['fast'],
+            'max': s['stock'], 'oc1': s['oc1'], 'oc2': s['oc2']}[level]
+    cap = s.get(name, s['stock'])
+    return tuple(min(a, b) for a, b in zip(want, cap))
 
 CPU0 = '/sys/devices/system/cpu/cpu0/cpufreq/'
 CPU6 = '/sys/devices/system/cpu/cpu6/cpufreq/'
@@ -126,13 +125,16 @@ def profile(soc, name):
         action('INTERACTIVE', 'TouchscreenEnable', 1),
         action('LOW_POWER', 'KernelBatterySaver', 1),
     ]
-    game = game_floor(s, name)
+    games = {lv: game_floor(s, name, lv) for lv in LEVELS}
+    gl = [g[0] for g in games.values()]
+    gb = [g[1] for g in games.values()]
+    gg = [g[2] for g in games.values()]
     if name == 'stock':
         # No touch boost on stock: the min-speed nodes are only there for games.
         nodes += [
-            node('CPULittleClusterMinFreq', CPU0 + 'scaling_min_freq', [game[0]], 208000),
-            node('CPUBigClusterMinFreq', CPU6 + 'scaling_min_freq', [game[1]], 208000),
-            node('GPUMinClock', '/sys/kernel/gpu/gpu_min_clock', [game[2]], 0),
+            node('CPULittleClusterMinFreq', CPU0 + 'scaling_min_freq', gl, 208000),
+            node('CPUBigClusterMinFreq', CPU6 + 'scaling_min_freq', gb, 208000),
+            node('GPUMinClock', '/sys/kernel/gpu/gpu_min_clock', gg, 0),
             node('HMPBoost', '/sys/kernel/hmp/boost', [1], 0),
         ]
     else:
@@ -140,9 +142,9 @@ def profile(soc, name):
         launch_ms, hmp, gpu_top = BOOST[name]
         gpu_top = gpu_top or cap[2]
         nodes += [
-            node('CPULittleClusterMinFreq', CPU0 + 'scaling_min_freq', [MAX, touch[0], game[0]], 208000),
-            node('CPUBigClusterMinFreq', CPU6 + 'scaling_min_freq', [MAX, touch[1], game[1]], 208000),
-            node('GPUMinClock', '/sys/kernel/gpu/gpu_min_clock', [gpu_top, touch[2], game[2]], 0),
+            node('CPULittleClusterMinFreq', CPU0 + 'scaling_min_freq', [MAX, touch[0]] + gl, 208000),
+            node('CPUBigClusterMinFreq', CPU6 + 'scaling_min_freq', [MAX, touch[1]] + gb, 208000),
+            node('GPUMinClock', '/sys/kernel/gpu/gpu_min_clock', [gpu_top, touch[2]] + gg, 0),
             # The scheduler boost is used by games on every profile.
             node('HMPBoost', '/sys/kernel/hmp/boost', [1], 0),
         ]
@@ -160,12 +162,20 @@ def profile(soc, name):
             if hmp:
                 actions.append(action(hint, 'HMPBoost', 1, ms))
         actions.append(action('EXPENSIVE_RENDERING', 'GPUMinClock', gpu_top))
-    actions += [
-        action('GAME', 'CPULittleClusterMinFreq', game[0], enable=GAMING_PROP),
-        action('GAME', 'CPUBigClusterMinFreq', game[1], enable=GAMING_PROP),
-        action('GAME', 'GPUMinClock', game[2], enable=GAMING_PROP),
-        action('GAME', 'HMPBoost', 1, enable=GAMING_PROP),
-    ]
+    # GAME starts the level in use; each level is its own hint because a hint may set a
+    # node only once. The scheduler boost is for every level but Light.
+    for lv in LEVELS:
+        hint = 'GAME_' + lv.upper()
+        actions.append({'PowerHint': 'GAME', 'Type': 'DoHint', 'Value': hint,
+                        'EnableProperty': 'exynos.perf.game.' + lv})
+        g = games[lv]
+        actions += [
+            action(hint, 'CPULittleClusterMinFreq', g[0]),
+            action(hint, 'CPUBigClusterMinFreq', g[1]),
+            action(hint, 'GPUMinClock', g[2]),
+        ]
+        if lv != 'light':
+            actions.append(action(hint, 'HMPBoost', 1))
     return {'Nodes': nodes, 'Actions': actions}
 
 

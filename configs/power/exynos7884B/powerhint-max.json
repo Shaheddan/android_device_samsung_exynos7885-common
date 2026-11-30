@@ -60,10 +60,13 @@
             "Path": "/sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq",
             "Values": [
                 "9999999",
+                "1352000",
                 "1248000",
+                "1144000",
+                "1014000",
                 "208000"
             ],
-            "DefaultIndex": 2,
+            "DefaultIndex": 5,
             "ResetOnInit": true
         },
         {
@@ -72,9 +75,11 @@
             "Values": [
                 "9999999",
                 "1560000",
+                "1352000",
+                "1144000",
                 "208000"
             ],
-            "DefaultIndex": 2,
+            "DefaultIndex": 4,
             "ResetOnInit": true
         },
         {
@@ -82,9 +87,10 @@
             "Path": "/sys/kernel/gpu/gpu_min_clock",
             "Values": [
                 "676000",
+                "450000",
                 "0"
             ],
-            "DefaultIndex": 1,
+            "DefaultIndex": 2,
             "ResetOnInit": true
         },
         {
@@ -197,31 +203,177 @@
         },
         {
             "PowerHint": "GAME",
+            "Type": "DoHint",
+            "Value": "GAME_LIGHT",
+            "EnableProperty": "exynos.perf.game.light"
+        },
+        {
+            "PowerHint": "GAME_LIGHT",
             "Node": "CPULittleClusterMinFreq",
             "Duration": 0,
-            "Value": "1248000",
-            "EnableProperty": "persist.exynos.perf.gaming"
+            "Value": "1014000"
         },
         {
-            "PowerHint": "GAME",
+            "PowerHint": "GAME_LIGHT",
             "Node": "CPUBigClusterMinFreq",
             "Duration": 0,
-            "Value": "1560000",
-            "EnableProperty": "persist.exynos.perf.gaming"
+            "Value": "1144000"
         },
         {
-            "PowerHint": "GAME",
+            "PowerHint": "GAME_LIGHT",
             "Node": "GPUMinClock",
             "Duration": 0,
-            "Value": "676000",
-            "EnableProperty": "persist.exynos.perf.gaming"
+            "Value": "450000"
         },
         {
             "PowerHint": "GAME",
+            "Type": "DoHint",
+            "Value": "GAME_SMOOTH",
+            "EnableProperty": "exynos.perf.game.smooth"
+        },
+        {
+            "PowerHint": "GAME_SMOOTH",
+            "Node": "CPULittleClusterMinFreq",
+            "Duration": 0,
+            "Value": "1144000"
+        },
+        {
+            "PowerHint": "GAME_SMOOTH",
+            "Node": "CPUBigClusterMinFreq",
+            "Duration": 0,
+            "Value": "1352000"
+        },
+        {
+            "PowerHint": "GAME_SMOOTH",
+            "Node": "GPUMinClock",
+            "Duration": 0,
+            "Value": "676000"
+        },
+        {
+            "PowerHint": "GAME_SMOOTH",
             "Node": "HMPBoost",
             "Duration": 0,
-            "Value": "1",
-            "EnableProperty": "persist.exynos.perf.gaming"
+            "Value": "1"
+        },
+        {
+            "PowerHint": "GAME",
+            "Type": "DoHint",
+            "Value": "GAME_FAST",
+            "EnableProperty": "exynos.perf.game.fast"
+        },
+        {
+            "PowerHint": "GAME_FAST",
+            "Node": "CPULittleClusterMinFreq",
+            "Duration": 0,
+            "Value": "1248000"
+        },
+        {
+            "PowerHint": "GAME_FAST",
+            "Node": "CPUBigClusterMinFreq",
+            "Duration": 0,
+            "Value": "1560000"
+        },
+        {
+            "PowerHint": "GAME_FAST",
+            "Node": "GPUMinClock",
+            "Duration": 0,
+            "Value": "676000"
+        },
+        {
+            "PowerHint": "GAME_FAST",
+            "Node": "HMPBoost",
+            "Duration": 0,
+            "Value": "1"
+        },
+        {
+            "PowerHint": "GAME",
+            "Type": "DoHint",
+            "Value": "GAME_MAX",
+            "EnableProperty": "exynos.perf.game.max"
+        },
+        {
+            "PowerHint": "GAME_MAX",
+            "Node": "CPULittleClusterMinFreq",
+            "Duration": 0,
+            "Value": "1352000"
+        },
+        {
+            "PowerHint": "GAME_MAX",
+            "Node": "CPUBigClusterMinFreq",
+            "Duration": 0,
+            "Value": "1560000"
+        },
+        {
+            "PowerHint": "GAME_MAX",
+            "Node": "GPUMinClock",
+            "Duration": 0,
+            "Value": "676000"
+        },
+        {
+            "PowerHint": "GAME_MAX",
+            "Node": "HMPBoost",
+            "Duration": 0,
+            "Value": "1"
+        },
+        {
+            "PowerHint": "GAME",
+            "Type": "DoHint",
+            "Value": "GAME_OC1",
+            "EnableProperty": "exynos.perf.game.oc1"
+        },
+        {
+            "PowerHint": "GAME_OC1",
+            "Node": "CPULittleClusterMinFreq",
+            "Duration": 0,
+            "Value": "1352000"
+        },
+        {
+            "PowerHint": "GAME_OC1",
+            "Node": "CPUBigClusterMinFreq",
+            "Duration": 0,
+            "Value": "1560000"
+        },
+        {
+            "PowerHint": "GAME_OC1",
+            "Node": "GPUMinClock",
+            "Duration": 0,
+            "Value": "676000"
+        },
+        {
+            "PowerHint": "GAME_OC1",
+            "Node": "HMPBoost",
+            "Duration": 0,
+            "Value": "1"
+        },
+        {
+            "PowerHint": "GAME",
+            "Type": "DoHint",
+            "Value": "GAME_OC2",
+            "EnableProperty": "exynos.perf.game.oc2"
+        },
+        {
+            "PowerHint": "GAME_OC2",
+            "Node": "CPULittleClusterMinFreq",
+            "Duration": 0,
+            "Value": "1352000"
+        },
+        {
+            "PowerHint": "GAME_OC2",
+            "Node": "CPUBigClusterMinFreq",
+            "Duration": 0,
+            "Value": "1560000"
+        },
+        {
+            "PowerHint": "GAME_OC2",
+            "Node": "GPUMinClock",
+            "Duration": 0,
+            "Value": "676000"
+        },
+        {
+            "PowerHint": "GAME_OC2",
+            "Node": "HMPBoost",
+            "Duration": 0,
+            "Value": "1"
         }
     ]
 }

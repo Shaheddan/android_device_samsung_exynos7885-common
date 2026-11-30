@@ -14,8 +14,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * The symbol of every Performance profile and memory option, on a 24x24 grid: a body and
- * an accent part.
+ * The symbol of every Performance profile, gaming level and memory option, on a 24x24
+ * grid: a body and an accent part.
  *
  * Android 16 draws them bold: filled bodies, with a detail over a filled body cut out of it
  * (drawn in the colour of the shape behind). Android 17 draws the body as an outline and
@@ -69,6 +69,27 @@ final class Glyphs {
                 FILL);
         put("oc2", "M12 2.5c3 2 4.5 5.5 4.5 9.5l1.5 3-2 2h-8l-2-2 1.5-3c0-4 1.5-7.5 4.5-9.5Z", FILL,
                 "M10.2 10a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0M10 18.5 12 22l2-3.5Z", FILL);
+
+        // Gaming levels: a joystick, a gamepad with a wave, a racing flag, a trophy, a comet,
+        // a burst.
+        put("game:light", "M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8ZM11 11h2v5h-2ZM6 16h12a2 2 0 0 1 2 2v1"
+                + "a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1a2 2 0 0 1 2-2Z", FILL,
+                "M10.6 5.3a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM16.5 17.3a1.2 1.2 0 1 1 0 2.4"
+                + " 1.2 1.2 0 0 1 0-2.4Z", FILL);
+        put("game:smooth", "M6.5 6.5h11a4.5 4.5 0 0 1 4.4 5.4l-.9 4.2a2.6 2.6 0 0 1-4.6 1.1L14.8 15.5"
+                + "H9.2l-1.6 1.7a2.6 2.6 0 0 1-4.6-1.1l-.9-4.2A4.5 4.5 0 0 1 6.5 6.5Z", FILL,
+                "M6.2 11.3c1.3-1.3 2.5-1.3 3.8 0s2.5 1.3 3.8 0 2.5-1.3 3.8 0", STROKE);
+        put("game:fast", "M4.2 3H6v18.5H4.2ZM6 4h13.5v9.5H6Z", FILL,
+                "M6 4h3.4v3.2H6ZM12.8 4h3.4v3.2h-3.4ZM9.4 7.2h3.4v3.1H9.4ZM16.2 7.2h3.3v3.1h-3.3Z"
+                + "M6 10.3h3.4v3.2H6ZM12.8 10.3h3.4v3.2h-3.4Z", FILL);
+        put("game:max", "M7 3.5h10v5a5 5 0 0 1-10 0ZM11 13.3h2v3.4h-2ZM8 16.7h8a1.2 1.2 0 0 1 1.2 1.2"
+                + "v2.6H6.8v-2.6A1.2 1.2 0 0 1 8 16.7Z", FILL,
+                "M7 5.5H5.2a2.4 2.4 0 0 0 0 4.8H7.6M17 5.5h1.8a2.4 2.4 0 0 1 0 4.8h-2.4", LINE);
+        put("game:oc1", "M15.5 3.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z", FILL,
+                "M11.3 13 3.5 20.5M9.6 9.8 3.5 13.2M14.2 15.2 10.8 21", LINE);
+        put("game:oc2", "M12 1.8 14.14 6.83 19.21 4.79 17.17 9.86 22.2 12 17.17 14.14 19.21 19.21"
+                + " 14.14 17.17 12 22.2 9.86 17.17 4.79 19.21 6.83 14.14 1.8 12 6.83 9.86 4.79 4.79"
+                + " 9.86 6.83Z", FILL, "M12 9.3a2.7 2.7 0 1 1 0 5.4 2.7 2.7 0 0 1 0-5.4Z", FILL);
 
         // Background apps: one, two, three layers.
         put("apps:" + PerfProfiles.Memory.FEWER, "M12 7 21 12 12 17 3 12Z", FILL, "", LINE);
