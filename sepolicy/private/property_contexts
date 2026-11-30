@@ -11,3 +11,12 @@ exynos.ram.zram                 u:object_r:exynos_perf_prop:s0 exact string
 exynos.ram.wb                   u:object_r:exynos_perf_prop:s0 exact string
 persist.exynos.volte            u:object_r:exynos_perf_prop:s0 exact string
 persist.exynos.perf.gaming      u:object_r:exynos_perf_prop:s0 exact bool
+# Gaming level (Settings > System > Performance): chosen by ExynosParts, turned by vendor
+# init into one switch per level that the power HAL reads
+persist.exynos.perf.game_level  u:object_r:exynos_perf_prop:s0 exact string
+exynos.perf.game.light          u:object_r:exynos_perf_prop:s0 exact bool
+exynos.perf.game.smooth         u:object_r:exynos_perf_prop:s0 exact bool
+exynos.perf.game.fast           u:object_r:exynos_perf_prop:s0 exact bool
+exynos.perf.game.max            u:object_r:exynos_perf_prop:s0 exact bool
+exynos.perf.game.oc1            u:object_r:exynos_perf_prop:s0 exact bool
+exynos.perf.game.oc2            u:object_r:exynos_perf_prop:s0 exact bool

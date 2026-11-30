@@ -806,7 +806,72 @@ on property:exynos.perf.active=*
     setprop vendor.powerhal.config powerhint-${exynos.perf.active}.json
     restart vendor.power-hal-aidl
 
-# Gaming boost (Settings > System > Performance) is off until switched on. The power HAL
-# counts an unset switch as on, so give it its value once the persistent ones are loaded.
+# Gaming boost and gaming level (Settings > System > Performance). The power HAL starts
+# the GAME_<level> hint of the level whose exynos.perf.game.<level> is true each time a game
+# comes to the front, and it counts an unset property as true, so all six get a value
+# before the switch and the level are read. Both change without a restart.
 on boot
+    setprop exynos.perf.game.light false
+    setprop exynos.perf.game.smooth false
+    setprop exynos.perf.game.fast false
+    setprop exynos.perf.game.max false
+    setprop exynos.perf.game.oc1 false
+    setprop exynos.perf.game.oc2 false
     setprop persist.exynos.perf.gaming ${persist.exynos.perf.gaming:-false}
+    setprop persist.exynos.perf.game_level ${persist.exynos.perf.game_level:-smooth}
+
+on property:persist.exynos.perf.gaming=false
+    setprop exynos.perf.game.light false
+    setprop exynos.perf.game.smooth false
+    setprop exynos.perf.game.fast false
+    setprop exynos.perf.game.max false
+    setprop exynos.perf.game.oc1 false
+    setprop exynos.perf.game.oc2 false
+
+on property:persist.exynos.perf.gaming=true && property:persist.exynos.perf.game_level=light
+    setprop exynos.perf.game.light true
+    setprop exynos.perf.game.smooth false
+    setprop exynos.perf.game.fast false
+    setprop exynos.perf.game.max false
+    setprop exynos.perf.game.oc1 false
+    setprop exynos.perf.game.oc2 false
+
+on property:persist.exynos.perf.gaming=true && property:persist.exynos.perf.game_level=smooth
+    setprop exynos.perf.game.light false
+    setprop exynos.perf.game.smooth true
+    setprop exynos.perf.game.fast false
+    setprop exynos.perf.game.max false
+    setprop exynos.perf.game.oc1 false
+    setprop exynos.perf.game.oc2 false
+
+on property:persist.exynos.perf.gaming=true && property:persist.exynos.perf.game_level=fast
+    setprop exynos.perf.game.light false
+    setprop exynos.perf.game.smooth false
+    setprop exynos.perf.game.fast true
+    setprop exynos.perf.game.max false
+    setprop exynos.perf.game.oc1 false
+    setprop exynos.perf.game.oc2 false
+
+on property:persist.exynos.perf.gaming=true && property:persist.exynos.perf.game_level=max
+    setprop exynos.perf.game.light false
+    setprop exynos.perf.game.smooth false
+    setprop exynos.perf.game.fast false
+    setprop exynos.perf.game.max true
+    setprop exynos.perf.game.oc1 false
+    setprop exynos.perf.game.oc2 false
+
+on property:persist.exynos.perf.gaming=true && property:persist.exynos.perf.game_level=oc1
+    setprop exynos.perf.game.light false
+    setprop exynos.perf.game.smooth false
+    setprop exynos.perf.game.fast false
+    setprop exynos.perf.game.max false
+    setprop exynos.perf.game.oc1 true
+    setprop exynos.perf.game.oc2 false
+
+on property:persist.exynos.perf.gaming=true && property:persist.exynos.perf.game_level=oc2
+    setprop exynos.perf.game.light false
+    setprop exynos.perf.game.smooth false
+    setprop exynos.perf.game.fast false
+    setprop exynos.perf.game.max false
+    setprop exynos.perf.game.oc1 false
+    setprop exynos.perf.game.oc2 true
