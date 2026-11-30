@@ -86,7 +86,7 @@
     <string name="perf_since_restart">Since the last restart</string>
     <string name="perf_after_restart">%1$s after a restart</string>
     <string name="perf_header_gaming">Gaming</string>
-    <string name="perf_gaming_caption" formatted="false">While a game is open, the processor and graphics never drop below a floor, so the frame rate doesn\'t fall when you lift your finger. Turns on and off right away, no restart. Games are the apps the Play Store lists as games. Heat protection still slows the phone down if it gets too warm.</string>
+    <string name="perf_gaming_caption" formatted="false">While a game is open, the processor and graphics never drop below the level you pick, so the frame rate doesn\'t fall when you lift your finger. The switch and the level both change right away, no restart, whatever profile you use. Games are the apps the Play Store lists as games. Heat protection still slows the phone down if it gets too warm.</string>
     <string name="perf_gaming_title">Gaming boost</string>
     <string name="perf_gaming_apps_title">Apps that count as games</string>
     <string name="perf_gaming_apps_none">Add emulators or other apps the Play Store doesn\'t list as games</string>
@@ -95,7 +95,21 @@
         <item quantity="other">%1$d apps added, plus every game</item>
     </plurals>
     <string name="perf_gaming_apps_games">Already counted as games: %1$s</string>
-    <string name="perf_gaming_summary">In games: big cores at least %1$s, little cores %2$s, graphics %3$s</string>
+    <string name="perf_gaming_summary_level">%1$s: big cores at least %2$s, little cores %3$s, graphics %4$s</string>
+    <string name="perf_gaming_summary_off">Off: games run like any other app</string>
+    <string name="perf_header_game_level">Gaming level</string>
+    <string name="perf_header_game_beyond">Gaming beyond stock</string>
+    <string name="perf_game_beyond_caption">Overclock levels only work while that overclock profile is running, because only it unlocks speeds above stock when the phone starts. Until then games get Max.</string>
+    <string name="perf_game_light_desc">Steady frame rates in light games, with the least heat.</string>
+    <string name="perf_game_smooth_desc">A good balance for most games.</string>
+    <string name="perf_game_fast_desc">Heavier 3D games and emulators.</string>
+    <string name="perf_game_max_desc">Full speed for the whole game. Warmer, uses more battery.</string>
+    <string name="perf_game_oc1_desc">Max at Overclock 1\'s speeds.</string>
+    <string name="perf_game_oc2_desc">The highest speeds for the whole game. The most heat.</string>
+    <string name="perf_game_meta">In games: processor at least %1$s · graphics %2$s</string>
+    <string name="perf_game_meta_full">In games: always full speed, %1$s · graphics %2$s</string>
+    <string name="perf_game_meta_needs">Needs the %1$s profile above, then a restart</string>
+    <string name="perf_game_meta_waiting">Games get Max until %1$s runs as your profile</string>
     <string name="perf_starts_after_restart">Starts after a restart</string>
     <string name="perf_fell_back_status">%1$s was turned off</string>
     <string name="perf_live_hint">Live clock speeds, updated every second</string>
