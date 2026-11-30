@@ -49,6 +49,8 @@ final class PerfWidgets {
     static final String ICON_RESTART = "M3 12a9 9 0 1 0 2.7-6.4L3 8M3 3v5h5";
     static final String ICON_CLOSE = "M6 6l12 12M18 6L6 18";
     static final String ICON_HEAT = "M14 14.76V4a2 2 0 0 0-4 0v10.76a4 4 0 1 0 4 0z";
+    static final String ICON_GAME = "M6 8h12a4 4 0 0 1 4 4v2a3.5 3.5 0 0 1-6.2 2.2L14.5 15h-5"
+            + "l-1.3 1.2A3.5 3.5 0 0 1 2 14v-2a4 4 0 0 1 4-4zM7.5 10.5v4M5.5 12.5h4M15.5 11.5h.01M17.5 13.5h.01";
     static final String ICON_APP = "M3.8 16.5a8.5 8.5 0 1 1 16.4 0M12.8 7.5l-2.6 4.6h3.6l-2.6 4.6";
     /** Memory section: a RAM chip, stacked apps, squeeze (zram), a drive, a sparkle. */
     static final String ICON_RAM = "M6 6h12v12H6zM9 3v3M12 3v3M15 3v3M9 18v3M12 18v3M15 18v3"

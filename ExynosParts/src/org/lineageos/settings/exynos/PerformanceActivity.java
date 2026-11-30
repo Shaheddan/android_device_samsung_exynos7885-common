@@ -85,6 +85,8 @@ public class PerformanceActivity extends Activity {
     private final TextView[] mLiveCap = new TextView[3];
     private final PerfWidgets.Bar[] mLiveBar = new PerfWidgets.Bar[3];
     private Switch mDrawerSwitch;
+    private Switch mGamingSwitch;
+    private TextView mGamingSummary;
 
     // Memory
     private int mZramActive, mZramSel, mWbActive, mWbSel;
@@ -212,6 +214,8 @@ public class PerformanceActivity extends Activity {
         // Only when it changed: setChecked() runs the listener, which writes the state.
         final boolean shown = isDrawerShown();
         if (mDrawerSwitch.isChecked() != shown) mDrawerSwitch.setChecked(shown);
+        final boolean gaming = PerfProfiles.gaming();
+        if (mGamingSwitch.isChecked() != gaming) mGamingSwitch.setChecked(gaming);
         refresh(false);
         mHandler.post(mLive);
     }
@@ -325,6 +329,10 @@ public class PerformanceActivity extends Activity {
         mContent.addView(oc);
 
         buildMemory();
+
+        mContent.addView(header(R.string.perf_header_gaming, mC.primary));
+        mContent.addView(caption(R.string.perf_gaming_caption));
+        mContent.addView(gamingRow());
 
         mContent.addView(header(R.string.perf_header_shortcut, mC.primary));
         mContent.addView(drawerRow());
@@ -536,6 +544,38 @@ public class PerformanceActivity extends Activity {
         mDrawerSwitch.setContentDescription(getString(R.string.perf_drawer_title));
         row.addView(mDrawerSwitch);
         row.setOnClickListener(v -> mDrawerSwitch.toggle());
+        row.setLayoutParams(lpMargins(MATCH, WRAP, 16, 0, 16, 0));
+        return row;
+    }
+
+    /** Gaming boost: a clock floor while a game is open, on and off without a restart. */
+    private View gamingRow() {
+        final LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackground(ripple(shape(mC.card, dp(28)), dp(28)));
+        row.setPadding(dp(16), dp(16), dp(18), dp(16));
+        final ImageView ic = icon(PerfWidgets.ICON_GAME, mC.onPrimaryContainer, 48);
+        ic.setPadding(dp(11), dp(11), dp(11), dp(11));
+        ic.setBackground(shape(mC.primaryContainer, dp(24)));
+        row.addView(ic);
+        final LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(dp(16), 0, dp(12), 0);
+        final TextView t = text(17, mC.onSurface, 500, 100f);
+        t.setText(R.string.perf_gaming_title);
+        mGamingSummary = text(14, mC.onSurfaceVariant, 400, 100f);
+        mGamingSummary.setFontFeatureSettings("tnum");
+        final int[] f = PerfProfiles.gameFloor(mSoc, mSoc.get(mActive));
+        mGamingSummary.setText(getString(R.string.perf_gaming_summary, ghz(f[1]), ghz(f[0]), gpu(f[2])));
+        col.addView(t);
+        col.addView(mGamingSummary);
+        row.addView(col, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        mGamingSwitch = new Switch(this);
+        mGamingSwitch.setChecked(PerfProfiles.gaming());
+        mGamingSwitch.setOnCheckedChangeListener((b, on) -> PerfProfiles.setGaming(on));
+        mGamingSwitch.setContentDescription(getString(R.string.perf_gaming_title));
+        row.addView(mGamingSwitch);
+        row.setOnClickListener(v -> mGamingSwitch.toggle());
         row.setLayoutParams(lpMargins(MATCH, WRAP, 16, 0, 16, 0));
         return row;
     }

@@ -50,6 +50,45 @@ final class PerfProfiles {
     private static final String TRIAL = "-trial";
 
     static final String DEFAULT = "smooth";
+
+    /**
+     * Gaming boost: while a game is in front, Android sends the power HAL the GAME mode and
+     * every powerhint file holds a clock floor for it, but only while this is true. The HAL
+     * reads it each time a game comes to the front, so no restart is needed.
+     */
+    static final String PROP_GAMING = "persist.exynos.perf.gaming";
+
+    static boolean gaming() {
+        return SystemProperties.getBoolean(PROP_GAMING, false);
+    }
+
+    static void setGaming(boolean on) {
+        SystemProperties.set(PROP_GAMING, on ? "true" : "false");
+    }
+
+    /**
+     * The clocks {little, big, gpu} a game is held at with this profile: Smooth's touch
+     * clocks at least, the profile's own if higher (Fast's for Max, the stock caps for the
+     * overclock profiles). configs/power/gen_profiles.py writes the same numbers.
+     */
+    static int[] gameFloor(Soc soc, Profile p) {
+        final int[] smooth = soc.get("smooth").touch;
+        final int[] own;
+        switch (p.id) {
+            case "fast":
+            case "max":
+                own = soc.get("fast").touch;
+                break;
+            case "oc1":
+            case "oc2":
+                own = soc.stock;
+                break;
+            default:
+                own = smooth;
+        }
+        return new int[] {Math.max(smooth[0], own[0]), Math.max(smooth[1], own[1]),
+                Math.max(smooth[2], own[2])};
+    }
     static final long GUARD_MS = 3 * 60 * 1000;
 
     /** One profile; clocks in MHz as {little, big, gpu}. */

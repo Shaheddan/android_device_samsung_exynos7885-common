@@ -15,6 +15,14 @@
 # boot completes): the kernel boots at Samsung's clocks and only the overclock profiles
 # raise them. "Touch" is what INTERACTION holds while the screen is touched; "launch" is
 # the app launch boost (full speed for that many ms). 9999999 means "the cap".
+#
+# Gaming: while a game is in front, Android sends the power HAL the GAME mode and these
+# files hold a clock floor for it: Smooth's touch clocks at least, the profile's own touch
+# clocks if they are higher (Fast for Max, the stock caps for the overclock profiles).
+# Every GAME action is switched by persist.exynos.perf.gaming (Settings > System >
+# Performance > Gaming boost), which the HAL reads each time a game comes to the front, so
+# turning it on or off needs no restart. Init sets it to false at boot when it was never
+# set, since the HAL counts an unset switch as on.
 
 import json
 import os
@@ -66,6 +74,20 @@ BOOST = {
 
 PROFILES = ['stock', 'light', 'smooth', 'fast', 'max', 'oc1', 'oc2']
 
+GAMING_PROP = 'persist.exynos.perf.gaming'
+
+
+def game_floor(s, name):
+    """The clocks a game is held at with this profile (see the note at the top)."""
+    smooth = s['touch']['smooth']
+    if name in ('stock', 'light', 'smooth'):
+        own = smooth
+    elif name in ('fast', 'max'):
+        own = s['touch']['fast']
+    else:
+        own = s['stock']
+    return tuple(max(a, b) for a, b in zip(smooth, own))
+
 CPU0 = '/sys/devices/system/cpu/cpu0/cpufreq/'
 CPU6 = '/sys/devices/system/cpu/cpu6/cpufreq/'
 
@@ -77,8 +99,11 @@ def node(name, path, values, default, reset=True):
             'DefaultIndex': values.index(str(default)), 'ResetOnInit': reset}
 
 
-def action(hint, node_name, value, duration=0):
-    return {'PowerHint': hint, 'Node': node_name, 'Duration': duration, 'Value': str(value)}
+def action(hint, node_name, value, duration=0, enable=None):
+    a = {'PowerHint': hint, 'Node': node_name, 'Duration': duration, 'Value': str(value)}
+    if enable:
+        a['EnableProperty'] = enable
+    return a
 
 
 def profile(soc, name):
@@ -101,17 +126,26 @@ def profile(soc, name):
         action('INTERACTIVE', 'TouchscreenEnable', 1),
         action('LOW_POWER', 'KernelBatterySaver', 1),
     ]
-    if name != 'stock':
+    game = game_floor(s, name)
+    if name == 'stock':
+        # No touch boost on stock: the min-speed nodes are only there for games.
+        nodes += [
+            node('CPULittleClusterMinFreq', CPU0 + 'scaling_min_freq', [game[0]], 208000),
+            node('CPUBigClusterMinFreq', CPU6 + 'scaling_min_freq', [game[1]], 208000),
+            node('GPUMinClock', '/sys/kernel/gpu/gpu_min_clock', [game[2]], 0),
+            node('HMPBoost', '/sys/kernel/hmp/boost', [1], 0),
+        ]
+    else:
         touch = s['touch'][name]
         launch_ms, hmp, gpu_top = BOOST[name]
         gpu_top = gpu_top or cap[2]
         nodes += [
-            node('CPULittleClusterMinFreq', CPU0 + 'scaling_min_freq', [MAX, touch[0]], 208000),
-            node('CPUBigClusterMinFreq', CPU6 + 'scaling_min_freq', [MAX, touch[1]], 208000),
-            node('GPUMinClock', '/sys/kernel/gpu/gpu_min_clock', [gpu_top, touch[2]], 0),
+            node('CPULittleClusterMinFreq', CPU0 + 'scaling_min_freq', [MAX, touch[0], game[0]], 208000),
+            node('CPUBigClusterMinFreq', CPU6 + 'scaling_min_freq', [MAX, touch[1], game[1]], 208000),
+            node('GPUMinClock', '/sys/kernel/gpu/gpu_min_clock', [gpu_top, touch[2], game[2]], 0),
+            # The scheduler boost is used by games on every profile.
+            node('HMPBoost', '/sys/kernel/hmp/boost', [1], 0),
         ]
-        if hmp:
-            nodes.append(node('HMPBoost', '/sys/kernel/hmp/boost', [1], 0))
         sets = [
             ('INTERACTION', 0, touch[0], touch[1], touch[2]),
             ('LAUNCH', launch_ms, MAX, MAX, gpu_top),
@@ -126,6 +160,12 @@ def profile(soc, name):
             if hmp:
                 actions.append(action(hint, 'HMPBoost', 1, ms))
         actions.append(action('EXPENSIVE_RENDERING', 'GPUMinClock', gpu_top))
+    actions += [
+        action('GAME', 'CPULittleClusterMinFreq', game[0], enable=GAMING_PROP),
+        action('GAME', 'CPUBigClusterMinFreq', game[1], enable=GAMING_PROP),
+        action('GAME', 'GPUMinClock', game[2], enable=GAMING_PROP),
+        action('GAME', 'HMPBoost', 1, enable=GAMING_PROP),
+    ]
     return {'Nodes': nodes, 'Actions': actions}
 
 

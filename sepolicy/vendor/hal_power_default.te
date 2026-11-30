@@ -18,3 +18,7 @@ allow hal_power_default sysfs_hmp_boost:file rw_file_perms;
 
 set_prop(hal_power_default, vendor_powerhal_prop)
 
+
+# Gaming boost: the GAME actions of the powerhint files only run while
+# persist.exynos.perf.gaming (set from Settings > System > Performance) is true.
+get_prop(hal_power_default, exynos_perf_prop)

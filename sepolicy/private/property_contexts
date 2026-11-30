@@ -10,3 +10,4 @@ persist.exynos.ram.wb           u:object_r:exynos_perf_prop:s0 exact string
 exynos.ram.zram                 u:object_r:exynos_perf_prop:s0 exact string
 exynos.ram.wb                   u:object_r:exynos_perf_prop:s0 exact string
 persist.exynos.volte            u:object_r:exynos_perf_prop:s0 exact string
+persist.exynos.perf.gaming      u:object_r:exynos_perf_prop:s0 exact bool
