@@ -26,3 +26,6 @@ exynos.perf.game.fast           u:object_r:exynos_perf_prop:s0 exact bool
 exynos.perf.game.max            u:object_r:exynos_perf_prop:s0 exact bool
 exynos.perf.game.oc1            u:object_r:exynos_perf_prop:s0 exact bool
 exynos.perf.game.oc2            u:object_r:exynos_perf_prop:s0 exact bool
+# Screen colours (Settings > Display): the panel's colour mode, chosen by ExynosParts and
+# written to the panel by vendor init
+persist.exynos.screen_mode      u:object_r:exynos_perf_prop:s0 exact int
