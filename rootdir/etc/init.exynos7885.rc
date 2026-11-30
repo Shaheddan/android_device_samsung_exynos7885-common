@@ -875,3 +875,13 @@ on property:persist.exynos.perf.gaming=true && property:persist.exynos.perf.game
     setprop exynos.perf.game.max false
     setprop exynos.perf.game.oc1 false
     setprop exynos.perf.game.oc2 true
+
+# Screen colours (Settings > Display > Screen colours): the panel's colour mode (mDNIe),
+# 0 Vivid, 1 Standard, 2 Natural, 3 AMOLED Cinema, 4 Adaptive. The kernel boots in Adaptive
+# (Auto); AMOLED Cinema unless another mode was picked. Applied whenever it changes, and
+# the panel driver keeps it across screen off and on.
+on boot
+    setprop persist.exynos.screen_mode ${persist.exynos.screen_mode:-3}
+
+on property:persist.exynos.screen_mode=*
+    write /sys/class/mdnie/mdnie/mode ${persist.exynos.screen_mode}
