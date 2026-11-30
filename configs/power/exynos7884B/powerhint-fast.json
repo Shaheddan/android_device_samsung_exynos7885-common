@@ -194,6 +194,34 @@
             "Node": "GPUMinClock",
             "Duration": 0,
             "Value": "676000"
+        },
+        {
+            "PowerHint": "GAME",
+            "Node": "CPULittleClusterMinFreq",
+            "Duration": 0,
+            "Value": "1248000",
+            "EnableProperty": "persist.exynos.perf.gaming"
+        },
+        {
+            "PowerHint": "GAME",
+            "Node": "CPUBigClusterMinFreq",
+            "Duration": 0,
+            "Value": "1560000",
+            "EnableProperty": "persist.exynos.perf.gaming"
+        },
+        {
+            "PowerHint": "GAME",
+            "Node": "GPUMinClock",
+            "Duration": 0,
+            "Value": "676000",
+            "EnableProperty": "persist.exynos.perf.gaming"
+        },
+        {
+            "PowerHint": "GAME",
+            "Node": "HMPBoost",
+            "Duration": 0,
+            "Value": "1",
+            "EnableProperty": "persist.exynos.perf.gaming"
         }
     ]
 }

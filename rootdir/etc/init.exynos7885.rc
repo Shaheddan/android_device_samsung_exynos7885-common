@@ -805,3 +805,8 @@ on property:exynos.ram.zram=100
 on property:exynos.perf.active=*
     setprop vendor.powerhal.config powerhint-${exynos.perf.active}.json
     restart vendor.power-hal-aidl
+
+# Gaming boost (Settings > System > Performance) is off until switched on. The power HAL
+# counts an unset switch as on, so give it its value once the persistent ones are loaded.
+on boot
+    setprop persist.exynos.perf.gaming ${persist.exynos.perf.gaming:-false}
