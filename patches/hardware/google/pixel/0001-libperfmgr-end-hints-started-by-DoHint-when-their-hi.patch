@@ -1,0 +1,37 @@
+From b5d7268d270833ab55c3d3bfb2bac1ffe151152d Mon Sep 17 00:00:00 2001
+From: shahed <jamshidalinezhadian@gmail.com>
+Date: Mon, 30 Nov 2026 18:05:00 +0330
+Subject: [PATCH] libperfmgr: end hints started by DoHint when their hint ends
+
+A hint can start other hints with DoHint actions, but ending it only
+lifted its MaskHint actions, so the hints it started kept going until
+something else ended them.
+
+The exynos7885 phones' GAME hint starts one GAME_<level> hint for the
+gaming level picked in Settings > System > Performance. That one has to
+stop when the game leaves the screen, so end every hint a hint started
+when the hint itself ends.
+---
+ power-libperfmgr/libperfmgr/HintManager.cc | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/power-libperfmgr/libperfmgr/HintManager.cc b/power-libperfmgr/libperfmgr/HintManager.cc
+index 0acb168..32aaf93 100644
+--- a/power-libperfmgr/libperfmgr/HintManager.cc
++++ b/power-libperfmgr/libperfmgr/HintManager.cc
+@@ -175,6 +175,12 @@ void HintManager::DoHintAction(const std::string &hint_type) {
+ 
+ void HintManager::EndHintAction(const std::string &hint_type) {
+     for (auto &action : actions_.at(hint_type).hint_actions) {
++        // A hint started by this one ends with it, whatever its EnableProperty says now:
++        // the property may have changed since it was started.
++        if (action.type == HintActionType::DoHint) {
++            EndHint(action.value);
++            continue;
++        }
+         if (action.type == HintActionType::MaskHint &&
+             actions_.find(action.value) != actions_.end()) {
+             std::lock_guard<std::mutex> lock(actions_.at(hint_type).hint_lock);
+-- 
+2.43.0
+

@@ -53,10 +53,42 @@ final class PerfProfiles {
 
     /**
      * Gaming boost: while a game is in front, Android sends the power HAL the GAME mode and
-     * every powerhint file holds a clock floor for it, but only while this is true. The HAL
-     * reads it each time a game comes to the front, so no restart is needed.
+     * every powerhint file holds the floor of the gaming level below, but only while this is
+     * true. Init turns this and the level into exynos.perf.game.<level>, which the HAL reads
+     * each time a game comes to the front, so neither needs a restart.
      */
     static final String PROP_GAMING = "persist.exynos.perf.gaming";
+
+    /** The gaming level: how fast games are held, one of GAME_LEVELS. */
+    static final String PROP_GAME_LEVEL = "persist.exynos.perf.game_level";
+    static final String[] GAME_LEVELS = {"light", "smooth", "fast", "max", "oc1", "oc2"};
+    static final String GAME_LEVEL_DEFAULT = "smooth";
+
+    static String gameLevel() {
+        final String v = SystemProperties.get(PROP_GAME_LEVEL, GAME_LEVEL_DEFAULT);
+        for (String l : GAME_LEVELS) {
+            if (l.equals(v)) return v;
+        }
+        return GAME_LEVEL_DEFAULT;
+    }
+
+    static void setGameLevel(String level) {
+        SystemProperties.set(PROP_GAME_LEVEL, level);
+    }
+
+    /**
+     * Whether a game really gets this level with the profile running now. The overclock
+     * levels need their overclock profile: only it unlocks speeds above stock when the
+     * phone starts. Until then games get Max (the power HAL keeps every level under the
+     * running profile's caps).
+     */
+    static boolean gameLevelOk(String level, String running) {
+        switch (level) {
+            case "oc1": return "oc1".equals(running) || "oc2".equals(running);
+            case "oc2": return "oc2".equals(running);
+            default: return true;
+        }
+    }
 
     static boolean gaming() {
         return SystemProperties.getBoolean(PROP_GAMING, false);
@@ -90,28 +122,25 @@ final class PerfProfiles {
     }
 
     /**
-     * The clocks {little, big, gpu} a game is held at with this profile: Smooth's touch
-     * clocks at least, the profile's own if higher (Fast's for Max, the stock caps for the
-     * overclock profiles). configs/power/gen_profiles.py writes the same numbers.
+     * The clocks {little, big, gpu} a game is held at on this gaming level: a profile's
+     * touch clocks for Light, Smooth and Fast, the stock caps for Max, an overclock
+     * profile's caps for the overclock levels, never above the caps of the profile running
+     * (p). configs/power/gen_profiles.py writes the same numbers.
      */
-    static int[] gameFloor(Soc soc, Profile p) {
-        final int[] smooth = soc.get("smooth").touch;
-        final int[] own;
-        switch (p.id) {
-            case "fast":
-            case "max":
-                own = soc.get("fast").touch;
-                break;
-            case "oc1":
-            case "oc2":
-                own = soc.stock;
-                break;
-            default:
-                own = smooth;
+    static int[] gameFloor(Soc soc, Profile p, String level) {
+        final int[] want;
+        switch (level) {
+            case "light": want = soc.get("light").touch; break;
+            case "fast": want = soc.get("fast").touch; break;
+            case "max": want = soc.stock; break;
+            case "oc1": want = soc.get("oc1").cap; break;
+            case "oc2": want = soc.get("oc2").cap; break;
+            default: want = soc.get("smooth").touch;
         }
-        return new int[] {Math.max(smooth[0], own[0]), Math.max(smooth[1], own[1]),
-                Math.max(smooth[2], own[2])};
+        return new int[] {Math.min(want[0], p.cap[0]), Math.min(want[1], p.cap[1]),
+                Math.min(want[2], p.cap[2])};
     }
+
     static final long GUARD_MS = 3 * 60 * 1000;
 
     /** One profile; clocks in MHz as {little, big, gpu}. */
