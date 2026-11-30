@@ -241,4 +241,23 @@
     <string name="volte_restart_now">Restart now</string>
     <string name="volte_restart_later">Later</string>
     <string name="volte_footer">If calls go wrong with VoLTE allowed (no sound, calls that drop or don\'t connect), turn it off again: calls go back to 2G/3G as before.</string>
+    <!-- Screen colours (Settings > Display) -->
+    <string name="screen_title">Screen colours</string>
+    <string name="screen_header">Colour mode</string>
+    <string name="screen_note">The whole screen changes the moment you pick a mode, this picture included.</string>
+    <string name="screen_footer">Applies right away and stays after a restart. Night Light, extra dim and colour correction still work on top.</string>
+    <string name="screen_vivid">Vivid</string>
+    <string name="screen_standard">Standard</string>
+    <string name="screen_natural">Natural</string>
+    <string name="screen_cinema">AMOLED Cinema</string>
+    <string name="screen_cinema_short">Cinema</string>
+    <string name="screen_adaptive">Adaptive</string>
+    <string name="screen_vivid_desc">The most saturated, punchiest colours.</string>
+    <string name="screen_standard_desc">Samsung\'s balanced tuning: a little brighter than Cinema.</string>
+    <string name="screen_natural_desc">The most neutral colours, true to the source. Some find it a bit pale.</string>
+    <string name="screen_cinema_desc">Rich but accurate colours for films, photos and everyday use.</string>
+    <string name="screen_adaptive_desc">Cinema\'s colours with the white adjusted to the light around you.</string>
+    <string name="screen_saturation">Saturation</string>
+    <string name="screen_contrast">Contrast</string>
+    <string name="screen_warmth">Warmth</string>
 </resources>
