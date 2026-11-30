@@ -87,6 +87,13 @@
     <string name="perf_header_gaming">Gaming</string>
     <string name="perf_gaming_caption" formatted="false">While a game is open, the processor and graphics never drop below a floor, so the frame rate doesn\'t fall when you lift your finger. Turns on and off right away, no restart. Games are the apps the Play Store lists as games. Heat protection still slows the phone down if it gets too warm.</string>
     <string name="perf_gaming_title">Gaming boost</string>
+    <string name="perf_gaming_apps_title">Apps that count as games</string>
+    <string name="perf_gaming_apps_none">Add emulators or other apps the Play Store doesn\'t list as games</string>
+    <plurals name="perf_gaming_apps_count">
+        <item quantity="one">%1$d app added, plus every game</item>
+        <item quantity="other">%1$d apps added, plus every game</item>
+    </plurals>
+    <string name="perf_gaming_apps_games">Already counted as games: %1$s</string>
     <string name="perf_gaming_summary">In games: big cores at least %1$s, little cores %2$s, graphics %3$s</string>
     <string name="perf_after_restart">%1$s after a restart</string>
     <string name="perf_fell_back_status">%1$s was turned off</string>

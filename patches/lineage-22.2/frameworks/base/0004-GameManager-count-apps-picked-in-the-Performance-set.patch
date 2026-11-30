@@ -1,0 +1,60 @@
+From b505a885577f4af77ae8e9854d144a88b41834e0 Mon Sep 17 00:00:00 2001
+From: shahed <jamshidalinezhadian@gmail.com>
+Date: Mon, 30 Nov 2026 07:45:00 +0330
+Subject: [PATCH] GameManager: count apps picked in the Performance settings as
+ games
+
+Only apps with the game category were treated as games, so emulators and
+the like never got the GAME power mode, and with it the device's gaming
+boost. Also treat the packages listed in the global setting
+exynos_gaming_apps (set from Settings > System > Performance) as games.
+---
+ .../server/app/GameManagerService.java        | 23 ++++++++++++++++++-
+ 1 file changed, 22 insertions(+), 1 deletion(-)
+
+diff --git a/services/core/java/com/android/server/app/GameManagerService.java b/services/core/java/com/android/server/app/GameManagerService.java
+index dcbbc41..a071e0a 100644
+--- a/services/core/java/com/android/server/app/GameManagerService.java
++++ b/services/core/java/com/android/server/app/GameManagerService.java
+@@ -82,6 +82,7 @@ import android.os.UserHandle;
+ import android.os.UserManager;
+ import android.provider.DeviceConfig;
+ import android.provider.DeviceConfig.Properties;
++import android.provider.Settings;
+ import android.text.TextUtils;
+ import android.util.ArrayMap;
+ import android.util.AtomicFile;
+@@ -1040,12 +1041,32 @@ public final class GameManagerService extends IGameManagerService.Stub {
+         try {
+             final ApplicationInfo applicationInfo = mPackageManager
+                     .getApplicationInfoAsUser(packageName, PackageManager.MATCH_ALL, userId);
+-            return applicationInfo.category == ApplicationInfo.CATEGORY_GAME;
++            return applicationInfo.category == ApplicationInfo.CATEGORY_GAME
++                    || isPickedAsGame(packageName);
+         } catch (PackageManager.NameNotFoundException e) {
+             return false;
+         }
+     }
+ 
++    /**
++     * Apps the user added in the device's Performance settings (emulators and other apps
++     * that are not listed as games), kept in a comma separated global setting. They get the
++     * same treatment as games, so the GAME power mode follows them too.
++     */
++    private boolean isPickedAsGame(String packageName) {
++        final String picked = Settings.Global.getString(mContext.getContentResolver(),
++                "exynos_gaming_apps");
++        if (picked == null || picked.isEmpty()) {
++            return false;
++        }
++        for (String p : picked.split(",")) {
++            if (p.trim().equals(packageName)) {
++                return true;
++            }
++        }
++        return false;
++    }
++
+     /**
+      * Get an array of game modes available for a given package.
+      * Checks that the caller has {@link android.Manifest.permission#MANAGE_GAME_MODE}.

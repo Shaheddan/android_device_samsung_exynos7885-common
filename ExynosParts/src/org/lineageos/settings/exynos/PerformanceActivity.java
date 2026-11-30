@@ -86,7 +86,8 @@ public class PerformanceActivity extends Activity {
     private final PerfWidgets.Bar[] mLiveBar = new PerfWidgets.Bar[3];
     private Switch mDrawerSwitch;
     private Switch mGamingSwitch;
-    private TextView mGamingSummary;
+    private TextView mGamingSummary, mGamingAppsSummary;
+    private boolean mPickerLoading;
 
     // Memory
     private int mZramActive, mZramSel, mWbActive, mWbSel;
@@ -333,6 +334,7 @@ public class PerformanceActivity extends Activity {
         mContent.addView(header(R.string.perf_header_gaming, mC.primary));
         mContent.addView(caption(R.string.perf_gaming_caption));
         mContent.addView(gamingRow());
+        mContent.addView(gamingAppsRow());
 
         mContent.addView(header(R.string.perf_header_shortcut, mC.primary));
         mContent.addView(drawerRow());
@@ -578,6 +580,111 @@ public class PerformanceActivity extends Activity {
         row.setOnClickListener(v -> mGamingSwitch.toggle());
         row.setLayoutParams(lpMargins(MATCH, WRAP, 16, 0, 16, 0));
         return row;
+    }
+
+    /** Apps that count as games besides the ones the Play Store lists (emulators, ...). */
+    private View gamingAppsRow() {
+        final LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackground(ripple(shape(mC.card, dp(28)), dp(28)));
+        row.setPadding(dp(16), dp(16), dp(18), dp(16));
+        final ImageView ic = icon(PerfWidgets.ICON_APPS_ADD, mC.onSurfaceVariant, 48);
+        ic.setPadding(dp(12), dp(12), dp(12), dp(12));
+        ic.setBackground(shape(mC.cardHigh, dp(24)));
+        row.addView(ic);
+        final LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(dp(16), 0, dp(12), 0);
+        final TextView t = text(17, mC.onSurface, 500, 100f);
+        t.setText(R.string.perf_gaming_apps_title);
+        mGamingAppsSummary = text(14, mC.onSurfaceVariant, 400, 100f);
+        col.addView(t);
+        col.addView(mGamingAppsSummary);
+        row.addView(col, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        row.setOnClickListener(v -> pickGamingApps());
+        row.setLayoutParams(lpMargins(MATCH, WRAP, 16, 2, 16, 0));
+        updateGamingAppsSummary();
+        return row;
+    }
+
+    private void updateGamingAppsSummary() {
+        final int n = PerfProfiles.gamingApps(this).size();
+        mGamingAppsSummary.setText(n == 0 ? getString(R.string.perf_gaming_apps_none)
+                : getResources().getQuantityString(R.plurals.perf_gaming_apps_count, n, n));
+    }
+
+    /** A list of the apps on the phone with a tick for each one that counts as a game. */
+    private void pickGamingApps() {
+        if (mPickerLoading) return;
+        mPickerLoading = true;
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            final PackageManager pm = app.getPackageManager();
+            final android.content.Intent main = new android.content.Intent(android.content.Intent.ACTION_MAIN)
+                    .addCategory(android.content.Intent.CATEGORY_LAUNCHER);
+            final java.util.TreeMap<String, String> byLabel = new java.util.TreeMap<>(
+                    String.CASE_INSENSITIVE_ORDER);
+            final List<String> games = new ArrayList<>();
+            for (android.content.pm.ResolveInfo ri : pm.queryIntentActivities(main, 0)) {
+                final android.content.pm.ApplicationInfo ai = ri.activityInfo.applicationInfo;
+                if (ai.packageName.equals(app.getPackageName())) continue;
+                final String label = String.valueOf(ai.loadLabel(pm));
+                if (ai.category == android.content.pm.ApplicationInfo.CATEGORY_GAME) {
+                    games.add(label);
+                    continue;      // already a game, nothing to add
+                }
+                byLabel.put(label + "\u0000" + ai.packageName, ai.packageName);
+            }
+            mHandler.post(() -> {
+                mPickerLoading = false;
+                if (isDestroyed()) return;
+                showGamingPicker(byLabel, games);
+            });
+        }, "ExynosGamingApps").start();
+    }
+
+    private void showGamingPicker(java.util.TreeMap<String, String> byLabel, List<String> games) {
+        final java.util.Set<String> chosen = PerfProfiles.gamingApps(this);
+        final int n = byLabel.size();
+        final CharSequence[] labels = new CharSequence[n];
+        final String[] pkgs = new String[n];
+        final boolean[] checked = new boolean[n];
+        int i = 0;
+        for (java.util.Map.Entry<String, String> e : byLabel.entrySet()) {
+            labels[i] = e.getKey().substring(0, e.getKey().indexOf('\u0000'));
+            pkgs[i] = e.getValue();
+            checked[i] = chosen.contains(pkgs[i]);
+            i++;
+        }
+        final android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.perf_gaming_apps_title)
+                .setMultiChoiceItems(labels, checked, (d, which, on) -> checked[which] = on)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    final java.util.Set<String> apps = new java.util.HashSet<>();
+                    for (int k = 0; k < n; k++) if (checked[k]) apps.add(pkgs[k]);
+                    // Keep apps that are not on the list now (uninstalled, no launcher icon).
+                    for (String p : chosen) {
+                        if (!java.util.Arrays.asList(pkgs).contains(p)) apps.add(p);
+                    }
+                    PerfProfiles.setGamingApps(this, apps);
+                    updateGamingAppsSummary();
+                });
+        if (!games.isEmpty()) {
+            java.util.Collections.sort(games, String.CASE_INSENSITIVE_ORDER);
+            final TextView head = text(14, mC.onSurfaceVariant, 400, 100f);
+            head.setText(getString(R.string.perf_gaming_apps_games, String.join(", ", games)));
+            head.setPadding(dp(24), dp(16), dp(24), dp(8));
+            final LinearLayout top = new LinearLayout(this);
+            top.setOrientation(LinearLayout.VERTICAL);
+            final TextView title = text(22, mC.onSurface, 500, 100f);
+            title.setText(R.string.perf_gaming_apps_title);
+            title.setPadding(dp(24), dp(24), dp(24), 0);
+            top.addView(title);
+            top.addView(head);
+            b.setCustomTitle(top);
+        }
+        b.show();
     }
 
     private View footer() {
