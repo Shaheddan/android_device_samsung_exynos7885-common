@@ -16,3 +16,4 @@ persist.exynos.caveart          u:object_r:exynos_perf_prop:s0 exact string
 persist.exynos.caveart.state    u:object_r:exynos_perf_prop:s0 exact string
 exynos.caveart.on               u:object_r:exynos_perf_prop:s0 exact string
 exynos.caveart.off              u:object_r:exynos_perf_prop:s0 exact string
+persist.exynos.perf.gaming      u:object_r:exynos_perf_prop:s0 exact bool
