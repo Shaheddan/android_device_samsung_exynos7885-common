@@ -67,6 +67,29 @@ final class PerfProfiles {
     }
 
     /**
+     * Apps the user added to Gaming boost (emulators and other apps the Play Store does not
+     * list as games), comma separated. The framework's game service treats them as games,
+     * so Android sends the GAME mode for them too.
+     */
+    static final String GAMING_APPS = "exynos_gaming_apps";
+
+    static Set<String> gamingApps(Context c) {
+        final Set<String> apps = new HashSet<>();
+        final String v = android.provider.Settings.Global.getString(c.getContentResolver(), GAMING_APPS);
+        if (v != null) {
+            for (String p : v.split(",")) {
+                if (!p.trim().isEmpty()) apps.add(p.trim());
+            }
+        }
+        return apps;
+    }
+
+    static void setGamingApps(Context c, Set<String> apps) {
+        android.provider.Settings.Global.putString(c.getContentResolver(), GAMING_APPS,
+                String.join(",", new java.util.TreeSet<>(apps)));
+    }
+
+    /**
      * The clocks {little, big, gpu} a game is held at with this profile: Smooth's touch
      * clocks at least, the profile's own if higher (Fast's for Max, the stock caps for the
      * overclock profiles). configs/power/gen_profiles.py writes the same numbers.
