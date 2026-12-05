@@ -1,0 +1,21 @@
+# Dolby media service (vendor.dolby.hardware.dms@2.0): reads the tuning from
+# /vendor/etc/dolby and keeps its database in /data/vendor/dolby.
+type hal_dms_default, domain;
+type hal_dms_default_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(hal_dms_default)
+
+type hal_dms_hwservice, hwservice_manager_type;
+type dolby_vendor_data_file, file_type, data_file_type;
+
+hwbinder_use(hal_dms_default)
+add_hwservice(hal_dms_default, hal_dms_hwservice)
+
+allow hal_dms_default vendor_data_file:dir search;
+allow hal_dms_default dolby_vendor_data_file:dir create_dir_perms;
+allow hal_dms_default dolby_vendor_data_file:file create_file_perms;
+r_dir_file(hal_dms_default, vendor_configs_file)
+
+# The Dolby effect runs inside the audio HAL and asks the service for its tuning.
+allow hal_audio_default hal_dms_hwservice:hwservice_manager find;
+binder_call(hal_audio_default, hal_dms_default)
+binder_call(hal_dms_default, hal_audio_default)
