@@ -102,6 +102,16 @@ final class Glyphs {
         put("zram:50", CHIP, STROKE, CELL1 + CELL2, FILL);
         put("zram:75", CHIP, STROKE, CELL1 + CELL2 + CELL3, FILL);
         put("zram:100", CHIP, STROKE, CELL1 + CELL2 + CELL3 + CELL4, FILL);
+        // Flashlight levels: the torch with one more ray per level.
+        final String torch = "M7.04 9.15H16.96V11.01L15.1 14.11V21.8A0.99 0.99 0 0 1 14.11 22.79"
+                + "H9.89A0.99 0.99 0 0 1 8.9 21.8V14.11L7.04 11.01ZM11.01 15.35V18.45H12.99V15.35Z";
+        put("fl:1", torch, FILL, "M12 5.18L12 1.83", LINE);
+        put("fl:2", torch, FILL, "M10.97 5.32L10.01 1.72M13.03 5.32L13.99 1.72", LINE);
+        put("fl:3", torch, FILL, "M10.02 5.71L7.97 2.17M12 5.18L12 1.09M13.98 5.71L16.03 2.17", LINE);
+        put("fl:4", torch, FILL, "M9.19 6.34L6.04 3.19M10.97 5.32L9.82 1M13.03 5.32L14.18 1"
+                + "M14.81 6.34L17.96 3.19", LINE);
+        put("fl:5", torch, FILL, "M8.56 7.16L4.38 4.75M10.02 5.71L7.6 1.52M12 5.18L12 0.34"
+                + "M13.98 5.71L16.4 1.52M15.44 7.16L19.62 4.75", LINE);
         // Swap to storage: a storage card with more bars, crossed out when off.
         put("wb:0", CARD, FILL, PINS + "M2.5 2.5 21.5 21.5", STROKE);
         put("wb:512", CARD, FILL, PINS + "M9 17.5h6", STROKE);
