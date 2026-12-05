@@ -65,6 +65,9 @@ public class PerformanceActivity extends Activity {
     private static final String LAUNCHER_ALIAS = "org.lineageos.settings.exynos.PerformanceLauncher";
     private static final String PREF_FALLBACK_SEEN = "perf_fallback_seen_boot";
     private static final long LIVE_MS = 1000;
+    /** Which part to show: none = the main page with the three sections as rows. */
+    static final String EXTRA_SECTION = "section";
+    static final String SECTION_SPEED = "speed", SECTION_GAMING = "gaming", SECTION_MEMORY = "memory";
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private final List<Row> mRows = new ArrayList<>();
@@ -89,6 +92,8 @@ public class PerformanceActivity extends Activity {
     private PerfWidgets.Pills mHeroPills;
     private String mHeroGlyph;
     private final PerfWidgets.ClockRing[] mLiveRing = new PerfWidgets.ClockRing[3];
+    private String mSection;
+    private TextView mSpeedSummary, mGamingCatSummary, mMemorySummary;
     private Switch mDrawerSwitch;
     private Switch mGamingSwitch;
     private final List<GameRow> mGameRows = new ArrayList<>();
@@ -197,6 +202,7 @@ public class PerformanceActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mC = new C(this);
+        mSection = getIntent().getStringExtra(EXTRA_SECTION);
         mSoc = PerfProfiles.soc();
         mActive = PerfProfiles.active();
         mSelected = PerfProfiles.chosen();
@@ -231,12 +237,13 @@ public class PerformanceActivity extends Activity {
         mApps = PerfProfiles.Memory.apps(this);
         // Only when it changed: setChecked() runs the listener, which writes the state.
         final boolean shown = isDrawerShown();
-        if (mDrawerSwitch.isChecked() != shown) mDrawerSwitch.setChecked(shown);
+        if (mDrawerSwitch != null && mDrawerSwitch.isChecked() != shown) mDrawerSwitch.setChecked(shown);
         final boolean gaming = PerfProfiles.gaming();
-        if (mGamingSwitch.isChecked() != gaming) mGamingSwitch.setChecked(gaming);
+        if (mGamingSwitch != null && mGamingSwitch.isChecked() != gaming) mGamingSwitch.setChecked(gaming);
         mGameLevel = PerfProfiles.gameLevel();
         for (GameRow r : mGameRows) r.update(false);
         updateGamingSummary();
+        updateSections();
         refresh(false);
         mHandler.post(mLive);
     }
@@ -322,62 +329,70 @@ public class PerformanceActivity extends Activity {
         topSpace.setId(View.generateViewId());
         mContent.addView(topSpace, lp(MATCH, dp(64)));
         mBigTitle = text(36, mC.onSurface, Ver.SEVENTEEN ? 650 : 500, Ver.SEVENTEEN ? 100f : 108f);
-        mBigTitle.setText(R.string.perf_title);
+        mBigTitle.setText(sectionTitle());
         mBigTitle.setPadding(dp(24), dp(12), dp(24), dp(20));
         mContent.addView(mBigTitle, lp(MATCH, WRAP));
 
-        buildFallbackCard();
-        buildHero();
+        if (SECTION_SPEED.equals(mSection)) {
+            mContent.addView(header(R.string.perf_header_profiles, mC.primary));
+            final LinearLayout normal = group();
+            final LinearLayout oc = group();
+            final PerfProfiles.Profile[] all = mSoc.profiles;
+            int n = 0, o = 0;
+            for (PerfProfiles.Profile p : all) {
+                if (p.oc) o++; else n++;
+            }
+            int ni = 0, oi = 0;
+            for (PerfProfiles.Profile p : all) {
+                final Row row = p.oc ? new Row(p, oi++, o) : new Row(p, ni++, n);
+                mRows.add(row);
+                (p.oc ? oc : normal).addView(row.view, lpMargins(MATCH, WRAP, 0, 0, 0, 2));
+            }
+            mContent.addView(normal);
 
-        mContent.addView(header(R.string.perf_header_profiles, mC.primary));
-        final LinearLayout normal = group();
-        final LinearLayout oc = group();
-        final PerfProfiles.Profile[] all = mSoc.profiles;
-        int n = 0, o = 0;
-        for (PerfProfiles.Profile p : all) {
-            if (p.oc) o++; else n++;
+            mContent.addView(header(R.string.perf_header_beyond, mC.error));
+            mContent.addView(warningCard());
+            mContent.addView(oc);
+
+            mContent.addView(footer());
+        } else if (SECTION_GAMING.equals(mSection)) {
+            mContent.addView(caption(R.string.perf_gaming_caption));
+            mContent.addView(gamingRow());
+            mContent.addView(gamingAppsRow());
+
+            // Gaming level: like the profiles, but picked at once (the power HAL reads it for
+            // every game), and the overclock levels only with their overclock profile running.
+            mContent.addView(header(R.string.perf_header_game_level, mC.primary));
+            mGameGroup = group();
+            mGameOcGroup = group();
+            final String[] levels = PerfProfiles.GAME_LEVELS;
+            for (int i = 0; i < levels.length; i++) {
+                final boolean beyond = levels[i].startsWith("oc");
+                final GameRow r = beyond ? new GameRow(levels[i], i - 4, 2) : new GameRow(levels[i], i, 4);
+                mGameRows.add(r);
+                (beyond ? mGameOcGroup : mGameGroup).addView(r.view, lpMargins(MATCH, WRAP, 0, 0, 0, 2));
+            }
+            mContent.addView(mGameGroup);
+            mContent.addView(header(R.string.perf_header_game_beyond, mC.error));
+            mContent.addView(caption(R.string.perf_game_beyond_caption));
+            mContent.addView(mGameOcGroup);
+            for (GameRow r : mGameRows) r.update(false);
+            updateGamingSummary();
+
+        } else if (SECTION_MEMORY.equals(mSection)) {
+            buildMemory();
+        } else {
+            buildFallbackCard();
+            buildHero();
+
+            // The app drawer switch right under the card, then the three sections.
+            final View gap = new View(this);
+            mContent.addView(gap, lp(MATCH, dp(16)));
+            mContent.addView(drawerRow());
+            mContent.addView(header(R.string.perf_header_settings, mC.primary));
+            mContent.addView(sectionRows());
+            mContent.addView(footer());
         }
-        int ni = 0, oi = 0;
-        for (PerfProfiles.Profile p : all) {
-            final Row row = p.oc ? new Row(p, oi++, o) : new Row(p, ni++, n);
-            mRows.add(row);
-            (p.oc ? oc : normal).addView(row.view, lpMargins(MATCH, WRAP, 0, 0, 0, 2));
-        }
-        mContent.addView(normal);
-
-        mContent.addView(header(R.string.perf_header_beyond, mC.error));
-        mContent.addView(warningCard());
-        mContent.addView(oc);
-
-        buildMemory();
-
-        mContent.addView(header(R.string.perf_header_gaming, mC.primary));
-        mContent.addView(caption(R.string.perf_gaming_caption));
-        mContent.addView(gamingRow());
-        mContent.addView(gamingAppsRow());
-
-        // Gaming level: like the profiles, but picked at once (the power HAL reads it for
-        // every game), and the overclock levels only with their overclock profile running.
-        mContent.addView(header(R.string.perf_header_game_level, mC.primary));
-        mGameGroup = group();
-        mGameOcGroup = group();
-        final String[] levels = PerfProfiles.GAME_LEVELS;
-        for (int i = 0; i < levels.length; i++) {
-            final boolean beyond = levels[i].startsWith("oc");
-            final GameRow r = beyond ? new GameRow(levels[i], i - 4, 2) : new GameRow(levels[i], i, 4);
-            mGameRows.add(r);
-            (beyond ? mGameOcGroup : mGameGroup).addView(r.view, lpMargins(MATCH, WRAP, 0, 0, 0, 2));
-        }
-        mContent.addView(mGameGroup);
-        mContent.addView(header(R.string.perf_header_game_beyond, mC.error));
-        mContent.addView(caption(R.string.perf_game_beyond_caption));
-        mContent.addView(mGameOcGroup);
-        for (GameRow r : mGameRows) r.update(false);
-        updateGamingSummary();
-
-        mContent.addView(header(R.string.perf_header_shortcut, mC.primary));
-        mContent.addView(drawerRow());
-        mContent.addView(footer());
 
         buildTopBar();
         buildFloatingBar();
@@ -435,7 +450,7 @@ public class PerformanceActivity extends Activity {
         back.setOnClickListener(v -> finish());
         inner.addView(back);
         mTopTitle = text(22, mC.onSurface, 500, 100f);
-        mTopTitle.setText(R.string.perf_title);
+        mTopTitle.setText(sectionTitle());
         mTopTitle.setPadding(dp(8), 0, 0, 0);
         mTopTitle.setAlpha(0f);
         inner.addView(mTopTitle);
@@ -931,6 +946,77 @@ public class PerformanceActivity extends Activity {
         o.setVisibility(View.GONE);
         mOverlay = o;
         mRoot.addView(o, new FrameLayout.LayoutParams(MATCH, MATCH));
+    }
+
+    // ---- sections --------------------------------------------------------------------
+
+    private int sectionTitle() {
+        if (SECTION_SPEED.equals(mSection)) return R.string.perf_section_speed;
+        if (SECTION_GAMING.equals(mSection)) return R.string.perf_section_gaming;
+        if (SECTION_MEMORY.equals(mSection)) return R.string.perf_section_memory;
+        return R.string.perf_title;
+    }
+
+    private void openSection(String section) {
+        startActivity(new android.content.Intent(this, PerformanceActivity.class)
+                .putExtra(EXTRA_SECTION, section));
+    }
+
+    /** Speed, Gaming and Memory as one group of rows, each opening its own page. */
+    private View sectionRows() {
+        final LinearLayout g = group();
+        final String[] ids = {SECTION_SPEED, SECTION_GAMING, SECTION_MEMORY};
+        final String[] icons = {PerfWidgets.ICON_FAST, PerfWidgets.ICON_GAME, PerfWidgets.ICON_RAM};
+        final int[] titles = {R.string.perf_section_speed, R.string.perf_section_gaming,
+                R.string.perf_section_memory};
+        final float big = dp(28), small = dp(6);
+        for (int i = 0; i < 3; i++) {
+            final String id = ids[i];
+            final LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            final float top = i == 0 ? big : small, bottom = i == 2 ? big : small;
+            row.setBackground(ripple(shape(mC.card, top, bottom), Math.max(top, bottom)));
+            row.setPadding(dp(16), dp(16), dp(16), dp(16));
+            final ImageView ic = icon(icons[i], mC.onPrimaryContainer, 48);
+            ic.setPadding(dp(12), dp(12), dp(12), dp(12));
+            ic.setBackground(shape(mC.primaryContainer, dp(Ver.SEVENTEEN ? 16 : 24)));
+            row.addView(ic);
+            final LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setPadding(dp(16), 0, dp(12), 0);
+            final TextView t = text(17, mC.onSurface, Ver.SEVENTEEN ? 600 : 500, 100f);
+            t.setText(titles[i]);
+            final TextView sub = text(14, mC.onSurfaceVariant, 400, 100f);
+            sub.setFontFeatureSettings("tnum");
+            col.addView(t);
+            col.addView(sub);
+            row.addView(col, new LinearLayout.LayoutParams(0, WRAP, 1f));
+            row.addView(icon("M9 6l6 6-6 6", mC.onSurfaceVariant, 24));
+            row.setOnClickListener(v -> openSection(id));
+            if (i == 0) mSpeedSummary = sub;
+            else if (i == 1) mGamingCatSummary = sub;
+            else mMemorySummary = sub;
+            g.addView(row, lpMargins(MATCH, WRAP, 0, 0, 0, 2));
+        }
+        updateSections();
+        return g;
+    }
+
+    /** What each section row says: the profile, the gaming level, the free RAM. */
+    private void updateSections() {
+        if (mSpeedSummary == null) return;
+        mSpeedSummary.setText(getString(R.string.perf_section_speed_summary,
+                getString(mSoc.get(mActive).title)));
+        if (PerfProfiles.gaming()) {
+            mGamingCatSummary.setText(getString(R.string.perf_section_gaming_on,
+                    getString(gameTitle(gameLevelNow()))));
+        } else {
+            mGamingCatSummary.setText(R.string.perf_section_gaming_off);
+        }
+        final long[] m = PerfProfiles.Memory.meminfo();
+        final String swap = mWbActive > 0 ? getString(R.string.perf_section_memory_swap, wbLabel(mWbActive)) : "";
+        mMemorySummary.setText(getString(R.string.perf_section_memory_summary,
+                gb(Math.max(0, m[1])), mZramActive) + swap);
     }
 
     // ---- gaming levels -----------------------------------------------------------------
@@ -1707,6 +1793,13 @@ public class PerformanceActivity extends Activity {
         final boolean pending = !sel.id.equals(active.id);
         for (Row r : mRows) r.update(animated);
         refreshMemory(animated);
+        if (mActiveName != null) refreshHero(active, sel, pending, animated);
+        refreshBar(active, sel, pending, animated);
+    }
+
+    /** The big card of the main page. */
+    private void refreshHero(PerfProfiles.Profile active, PerfProfiles.Profile sel, boolean pending,
+            boolean animated) {
 
         if (Ver.SEVENTEEN) {
             final boolean changed = mHeroGlyph != null && !mHeroGlyph.equals(sel.id);
@@ -1754,8 +1847,14 @@ public class PerformanceActivity extends Activity {
             mLiveCap[i].setText(getString(R.string.perf_cap, active.cap[i]));
         }
 
-        // Floating bar: shown while another profile than the active one, or other memory
-        // settings than this start's, wait for a restart. A profile takes the bar first.
+    }
+
+    /**
+     * Floating bar: shown while another profile than the active one, or other memory
+     * settings than this start's, wait for a restart. A profile takes the bar first.
+     */
+    private void refreshBar(PerfProfiles.Profile active, PerfProfiles.Profile sel, boolean pending,
+            boolean animated) {
         final boolean oc = pending && sel.oc;
         final int bg = oc ? mC.errorContainer : mC.primaryContainer;
         final int fg = oc ? mC.onErrorContainer : mC.onPrimaryContainer;
@@ -1955,7 +2054,8 @@ public class PerformanceActivity extends Activity {
     }
 
     private void updateLive() {
-        updateRam();
+        if (mRamRing != null) updateRam();
+        if (mLiveValue[0] == null) return;
         final PerfProfiles.Profile active = mSoc.get(mActive);
         final int[] khz = {
             readInt("/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq"),
