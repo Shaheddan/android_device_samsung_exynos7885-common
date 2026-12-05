@@ -518,4 +518,39 @@
     <string name="dolby_apps_follows">Follows the main profile</string>
     <string name="dolby_apps_default">Default</string>
     <string name="dolby_apps_pick_summary">Dolby switches to this profile while the app plays sound.</string>
+    <!-- Flashlight (Settings > System) -->
+    <string name="flash_title">Flashlight</string>
+    <string name="flash_summary"><xliff:g id="state">%1$s</xliff:g> · <xliff:g id="level">%2$s</xliff:g></string>
+    <string name="flash_state_on">On</string>
+    <string name="flash_state_off">Off</string>
+    <string name="flash_is_on">Flashlight is on</string>
+    <string name="flash_is_off">Flashlight is off</string>
+    <string name="flash_line"><xliff:g id="name">%1$s</xliff:g> · level <xliff:g id="level">%2$d</xliff:g> of 5</string>
+    <string name="flash_line_qs"><xliff:g id="name">%1$s</xliff:g> · level <xliff:g id="level">%2$d</xliff:g> of 5 · from Quick Settings</string>
+    <string name="flash_level_of">Level <xliff:g id="level">%1$d</xliff:g> of 5</string>
+    <string name="flash_use">Use flashlight</string>
+    <string name="flash_turn_on">Turn on</string>
+    <string name="flash_turn_off">Turn off</string>
+    <string name="flash_button_qs">On from Quick Settings</string>
+    <string name="flash_qs_note">Turned on from Quick Settings. Turn it off there; the level still changes from here.</string>
+    <string name="flash_unavailable">The flashlight service isn\'t running, so the flashlight can\'t be changed right now.</string>
+    <string name="flash_brightness">Brightness</string>
+    <string name="flash_brightness_caption">Pick a level any time, even with the flashlight off. It changes right away while the light is on.</string>
+    <string name="flash_level_1">Dim</string>
+    <string name="flash_level_2">Low</string>
+    <string name="flash_level_3">Medium</string>
+    <string name="flash_level_4">Bright</string>
+    <string name="flash_level_5">Brightest</string>
+    <string name="flash_level_1_desc">Just enough to find your way in the dark. Easy on the eyes and the battery.</string>
+    <string name="flash_level_2_desc">Reading a menu, or finding something in a bag.</string>
+    <string name="flash_level_3_desc">An everyday torch for a room or a path.</string>
+    <string name="flash_level_4_desc">Lighting up a garden or a dark street.</string>
+    <string name="flash_level_5_desc">Full torch power. Uses the most battery.</string>
+    <string name="flash_rel">Relative brightness</string>
+    <string name="flash_rel_base">1×</string>
+    <string name="flash_rel_times">about <xliff:g id="times">%1$d</xliff:g>× Dim</string>
+    <string name="flash_shortcut">Shortcut</string>
+    <string name="flash_drawer_title">Show in app drawer</string>
+    <string name="flash_drawer_summary">Open Flashlight straight from your app list</string>
+    <string name="flash_footer">The level you pick stays after a restart and is also used by the Quick Settings flashlight. Leaving this page turns off a flashlight you turned on here.</string>
 </resources>
