@@ -96,6 +96,7 @@ public class PerformanceActivity extends Activity {
     private String mGameLevel;
     private TextView mGamingSummary, mGamingAppsSummary;
     private boolean mPickerLoading;
+    private GameModeSection mGameMode;
 
     // Memory
     private int mZramActive, mZramSel, mWbActive, mWbSel;
@@ -351,9 +352,10 @@ public class PerformanceActivity extends Activity {
 
             mContent.addView(footer());
         } else if (SECTION_GAMING.equals(mSection)) {
-            mContent.addView(caption(R.string.perf_gaming_caption));
-            mContent.addView(gamingRow());
-            mContent.addView(gamingAppsRow());
+            // Game Mode: the hero, the boost switch, the game list and "While you play" above
+            // the level rows, the app drawer switch under them.
+            mGameMode = new GameModeSection(this, this::pickGamingApps, this::updateGamingSummary);
+            mGameMode.addTop(mContent, gamingAppsRow());
 
             // Gaming level: like the profiles, but picked at once (the power HAL reads it for
             // every game), and the overclock levels only with their overclock profile running.
@@ -371,6 +373,7 @@ public class PerformanceActivity extends Activity {
             mContent.addView(header(R.string.perf_header_game_beyond, mC.error));
             mContent.addView(caption(R.string.perf_game_beyond_caption));
             mContent.addView(mGameOcGroup);
+            mGameMode.addBottom(mContent);
             for (GameRow r : mGameRows) r.update(false);
             updateGamingSummary();
 
@@ -661,6 +664,7 @@ public class PerformanceActivity extends Activity {
         final int n = PerfProfiles.gamingApps(this).size();
         mGamingAppsSummary.setText(n == 0 ? getString(R.string.perf_gaming_apps_none)
                 : getResources().getQuantityString(R.plurals.perf_gaming_apps_count, n, n));
+        if (mGameMode != null) mGameMode.gamesChanged();
     }
 
     /** A list of the apps on the phone with a tick for each one that counts as a game. */
@@ -1023,15 +1027,16 @@ public class PerformanceActivity extends Activity {
 
     /** The Gaming boost line, and the levels dimmed while it is off. */
     private void updateGamingSummary() {
-        if (mGamingSummary == null || mGameGroup == null) return;
+        if (mGameGroup == null) return;
+        if (mGameMode != null) mGameMode.refresh();
         final boolean on = PerfProfiles.gaming();
         if (on) {
             final String lv = gameLevelNow();
             final int[] f = PerfProfiles.gameFloor(mSoc, mSoc.get(mActive), lv);
-            mGamingSummary.setText(getString(R.string.perf_gaming_summary_level, getString(gameTitle(lv)),
+            if (mGamingSummary != null) mGamingSummary.setText(getString(R.string.perf_gaming_summary_level, getString(gameTitle(lv)),
                     ghz(f[1]), ghz(f[0]), gpu(f[2])));
         } else {
-            mGamingSummary.setText(R.string.perf_gaming_summary_off);
+            if (mGamingSummary != null) mGamingSummary.setText(R.string.perf_gaming_summary_off);
         }
         mGameGroup.setAlpha(on ? 1f : 0.55f);
         mGameOcGroup.setAlpha(on ? 1f : 0.55f);

@@ -28,6 +28,8 @@ public class ExynosPartsApp extends Application {
         // Dolby Atmos lives in this (persistent) process: open the effect, apply the saved
         // settings and follow outputs, calls and what's playing from boot on.
         DolbyWatch.start(this);
+        // Game Mode: follows the app in front and, in a game, applies "While you play".
+        GameWatch.start(this);
         // Charging control lives here on YAAP (no Lineage health service to run it).
         ChargingControl.get(this).start();
     }
