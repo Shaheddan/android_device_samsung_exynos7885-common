@@ -1,5 +1,5 @@
 ## FRP
-# No ro.frp.pst on purpose: LineageOS has no Google setup wizard, so nothing could ever
+# No ro.frp.pst on purpose: crDroid has no Google setup wizard, so nothing could ever
 # clear factory reset protection, and a Google account left over from another ROM would
 # block every app install after a clean flash.
 
@@ -14,7 +14,7 @@ ro.opengles.version=196610
 ## SurfaceFlinger
 # Blur behind the notification shade, recents and dialogs, and window blur for apps.
 # Without this Android 16 treats the device as unable to blur and greys the option out.
-# It can be switched off in Settings > Display > Blur effects (disable_window_blurs).
+# crDroid's own switch turns it off: Settings > Display > Allow window-level blurs.
 ro.surface_flinger.supports_background_blur=1
 # Tell SurfaceFlinger blurs are costly, so it sends the expensive-rendering power hint
 # while a blur is on screen (what Pixels with similar GPUs do).

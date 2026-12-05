@@ -1,32 +1,34 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
   <!--
-    LineageOS 22.2 (Android 15) for Royna's Exynos7885 Samsung phones: A10, A20, A20e, A30,
-    A30s and A40, built locally in a LineageOS 22.2 tree. Copy this file to
-    .repo/local_manifests/exynos7885.xml. Uses LineageOS's own remote "github"
-    (https://github.com) and its default branch (lineage-22.2), so the LineageOS projects
-    below need no revision.
-    Platform patches for this tree: patches/apply-patches.sh lineage-22.2.
+    crDroid 15.0 (crDroid 11, Android 15) for Royna's Exynos7885 Samsung phones: A10, A20,
+    A20e, A30, A30s and A40, built locally in a crDroid 15.0 tree:
+      repo init -u https://github.com/crdroidandroid/android.git -b 15.0 --git-lfs
+    Copy this file to .repo/local_manifests/exynos7885.xml. crDroid's manifest has the
+    same remote "github" (https://github.com) and default branch (lineage-22.2) as
+    LineageOS, so the LineageOS projects below need no revision. Kernel and the hardware
+    forks are shared with the LineageOS 22.2 build.
+    Platform patches for this tree: patches/apply-patches.sh crdroid-15.0.
   -->
 
   <!-- Common device, vendor, kernel -->
-  <project path="device/samsung/exynos7885-common" name="Shaheddan/android_device_samsung_exynos7885-common" remote="github" revision="lineage-22.2" />
-  <project path="vendor/samsung/exynos7885-common" name="Shaheddan/proprietary_vendor_samsung_exynos7885-common" remote="github" revision="lineage-22.2" />
+  <project path="device/samsung/exynos7885-common" name="Shaheddan/android_device_samsung_exynos7885-common" remote="github" revision="crdroid-15.0" />
+  <project path="vendor/samsung/exynos7885-common" name="Shaheddan/proprietary_vendor_samsung_exynos7885-common" remote="github" revision="crdroid-15.0" />
   <project path="kernel/samsung/exynos7885" name="Shaheddan/android_kernel_samsung_exynos7885" remote="github" revision="android-15" clone-depth="1" />
 
   <!-- Devices -->
-  <project path="device/samsung/a10" name="Shaheddan/android_device_samsung_a10" remote="github" revision="lineage-22.2" />
-  <project path="device/samsung/a20" name="Shaheddan/android_device_samsung_a20" remote="github" revision="lineage-22.2" />
-  <project path="device/samsung/a20e" name="Shaheddan/android_device_samsung_a20e" remote="github" revision="lineage-22.2" />
-  <project path="device/samsung/a30" name="Shaheddan/android_device_samsung_a30" remote="github" revision="lineage-22.2" />
-  <project path="device/samsung/a30s" name="Shaheddan/android_device_samsung_a30s" remote="github" revision="lineage-22.2" />
-  <project path="device/samsung/a40" name="Shaheddan/android_device_samsung_a40" remote="github" revision="lineage-22.2" />
-  <project path="vendor/samsung/a10" name="Shaheddan/proprietary_vendor_samsung_a10" remote="github" revision="lineage-22.2" />
-  <project path="vendor/samsung/a20" name="Shaheddan/proprietary_vendor_samsung_a20" remote="github" revision="lineage-22.2" />
-  <project path="vendor/samsung/a20e" name="Shaheddan/proprietary_vendor_samsung_a20e" remote="github" revision="lineage-22.2" />
-  <project path="vendor/samsung/a30" name="Shaheddan/proprietary_vendor_samsung_a30" remote="github" revision="lineage-22.2" />
-  <project path="vendor/samsung/a30s" name="Shaheddan/proprietary_vendor_samsung_a30s" remote="github" revision="lineage-22.2" />
-  <project path="vendor/samsung/a40" name="Shaheddan/proprietary_vendor_samsung_a40" remote="github" revision="lineage-22.2" />
+  <project path="device/samsung/a10" name="Shaheddan/android_device_samsung_a10" remote="github" revision="crdroid-15.0" />
+  <project path="device/samsung/a20" name="Shaheddan/android_device_samsung_a20" remote="github" revision="crdroid-15.0" />
+  <project path="device/samsung/a20e" name="Shaheddan/android_device_samsung_a20e" remote="github" revision="crdroid-15.0" />
+  <project path="device/samsung/a30" name="Shaheddan/android_device_samsung_a30" remote="github" revision="crdroid-15.0" />
+  <project path="device/samsung/a30s" name="Shaheddan/android_device_samsung_a30s" remote="github" revision="crdroid-15.0" />
+  <project path="device/samsung/a40" name="Shaheddan/android_device_samsung_a40" remote="github" revision="crdroid-15.0" />
+  <project path="vendor/samsung/a10" name="Shaheddan/proprietary_vendor_samsung_a10" remote="github" revision="crdroid-15.0" />
+  <project path="vendor/samsung/a20" name="Shaheddan/proprietary_vendor_samsung_a20" remote="github" revision="crdroid-15.0" />
+  <project path="vendor/samsung/a20e" name="Shaheddan/proprietary_vendor_samsung_a20e" remote="github" revision="crdroid-15.0" />
+  <project path="vendor/samsung/a30" name="Shaheddan/proprietary_vendor_samsung_a30" remote="github" revision="crdroid-15.0" />
+  <project path="vendor/samsung/a30s" name="Shaheddan/proprietary_vendor_samsung_a30s" remote="github" revision="crdroid-15.0" />
+  <project path="vendor/samsung/a40" name="Shaheddan/proprietary_vendor_samsung_a40" remote="github" revision="crdroid-15.0" />
 
   <!-- LineageOS Samsung hardware (hardware/samsung/nfc is in LineageOS's own manifest) -->
   <project path="hardware/samsung" name="LineageOS/android_hardware_samsung" remote="github" />
