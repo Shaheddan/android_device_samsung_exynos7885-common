@@ -1,0 +1,221 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// Dolby Atmos (DAX3) from the Motorola Edge 30 Ultra, as the Dolby Atmos Spatial Sound
+// module installs it: the audio effect (32-bit, our audio HAL is 32-bit), its media service
+// and the spatial sound effect. The Moto libraries link libstagefright_foundation by name,
+// which would pick up our own build of it, so their copy is renamed to
+// libstagefright_fdtn_dolby (in the file and in every library that loads it).
+// ExynosParts drives all of it from Settings > Sound & vibration > Dolby Atmos.
+
+cc_prebuilt_library_shared {
+    name: "libswdap",
+    owner: "dolby",
+    strip: { none: true },
+    target: {
+        android_arm: {
+            srcs: ["proprietary/vendor/lib/soundfx/libswdap.so"],
+            shared_libs: ["liblog", "libutils", "libcutils", "libaudioutils", "libdapparamstorage",
+                "libhidlbase", "libstagefright_fdtn_dolby", "libdlbpreg",
+                "vendor.dolby.hardware.dms@2.0", "libc++", "libc", "libm", "libdl"],
+        },
+    },
+    compile_multilib: "32",
+    relative_install_path: "soundfx",
+    prefer: true,
+    soc_specific: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libmsstwrapper",
+    owner: "dolby",
+    strip: { none: true },
+    target: {
+        android_arm: {
+            srcs: ["proprietary/vendor/lib/soundfx/libmsstwrapper.so"],
+            shared_libs: ["libaudioutils", "libcutils", "liblog", "libaualgo_foundation",
+                "libc++", "libc", "libm", "libdl"],
+        },
+    },
+    compile_multilib: "32",
+    relative_install_path: "soundfx",
+    required: ["libaualgo_sst_component", "aualgo_sst.conf"],
+    prefer: true,
+    soc_specific: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libaualgo_foundation",
+    owner: "dolby",
+    strip: { none: true },
+    target: {
+        android_arm: {
+            srcs: ["proprietary/vendor/lib/libaualgo_foundation.so"],
+            shared_libs: ["libaudioutils", "liblog", "libcutils", "libc++", "libc", "libm", "libdl"],
+        },
+    },
+    compile_multilib: "32",
+    prefer: true,
+    soc_specific: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libaualgo_sst_component",
+    owner: "dolby",
+    strip: { none: true },
+    target: {
+        android_arm: {
+            srcs: ["proprietary/vendor/lib/libaualgo_sst_component.so"],
+            shared_libs: ["libaudioutils", "liblog", "libcutils", "libaualgo_foundation",
+                "libc++", "libc", "libm", "libdl"],
+        },
+    },
+    compile_multilib: "32",
+    prefer: true,
+    soc_specific: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libdlbpreg",
+    owner: "dolby",
+    strip: { none: true },
+    target: {
+        android_arm: {
+            srcs: ["proprietary/vendor/lib/libdlbpreg.so"],
+            shared_libs: ["liblog", "libutils", "libcutils", "libaudioutils",
+                "libstagefright_fdtn_dolby", "libc++", "libc", "libm", "libdl"],
+        },
+    },
+    compile_multilib: "32",
+    prefer: true,
+    soc_specific: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libdapparamstorage",
+    owner: "dolby",
+    strip: { none: true },
+    target: {
+        android_arm: {
+            srcs: ["proprietary/vendor/lib/libdapparamstorage.so"],
+            shared_libs: ["libcutils", "libutils", "liblog", "libc++", "libc", "libm", "libdl"],
+        },
+        android_arm64: {
+            srcs: ["proprietary/vendor/lib64/libdapparamstorage.so"],
+            shared_libs: ["libcutils", "libutils", "liblog", "libc++", "libc", "libm", "libdl"],
+        },
+    },
+    compile_multilib: "both",
+    prefer: true,
+    soc_specific: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libstagefright_fdtn_dolby",
+    owner: "dolby",
+    strip: { none: true },
+    target: {
+        android_arm: {
+            srcs: ["proprietary/vendor/lib/libstagefright_fdtn_dolby.so"],
+            shared_libs: ["libbinder", "libutils", "libcutils", "liblog", "libc++", "libc", "libm", "libdl"],
+        },
+        android_arm64: {
+            srcs: ["proprietary/vendor/lib64/libstagefright_fdtn_dolby.so"],
+            shared_libs: ["libbinder", "libutils", "libcutils", "liblog", "libc++", "libc", "libm", "libdl"],
+        },
+    },
+    compile_multilib: "both",
+    prefer: true,
+    soc_specific: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "vendor.dolby.hardware.dms@2.0",
+    owner: "dolby",
+    strip: { none: true },
+    target: {
+        android_arm: {
+            srcs: ["proprietary/vendor/lib/vendor.dolby.hardware.dms@2.0.so"],
+            shared_libs: ["libhidlbase", "liblog", "libutils", "libcutils", "libc++", "libc", "libm", "libdl"],
+        },
+        android_arm64: {
+            srcs: ["proprietary/vendor/lib64/vendor.dolby.hardware.dms@2.0.so"],
+            shared_libs: ["libhidlbase", "liblog", "libutils", "libcutils", "libc++", "libc", "libm", "libdl"],
+        },
+    },
+    compile_multilib: "both",
+    prefer: true,
+    soc_specific: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libdlbdsservice",
+    owner: "dolby",
+    strip: { none: true },
+    target: {
+        android_arm64: {
+            srcs: ["proprietary/vendor/lib64/libdlbdsservice.so"],
+            shared_libs: ["libutils", "libstagefright_fdtn_dolby", "liblog", "libxml2", "libcrypto",
+                "libdapparamstorage", "libsqlite", "libhidlbase", "vendor.dolby.hardware.dms@2.0",
+                "libc++", "libc", "libm", "libdl"],
+        },
+    },
+    compile_multilib: "64",
+    prefer: true,
+    soc_specific: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "vendor.dolby.hardware.dms@2.0-impl",
+    owner: "dolby",
+    strip: { none: true },
+    target: {
+        android_arm64: {
+            srcs: ["proprietary/vendor/lib64/vendor.dolby.hardware.dms@2.0-impl.so"],
+            shared_libs: ["libhidlbase", "libutils", "liblog", "libdapparamstorage", "libdlbdsservice",
+                "vendor.dolby.hardware.dms@2.0", "libc++", "libc", "libm", "libdl"],
+        },
+    },
+    compile_multilib: "64",
+    prefer: true,
+    soc_specific: true,
+}
+
+cc_prebuilt_binary {
+    name: "vendor.dolby.hardware.dms@2.0-service",
+    owner: "dolby",
+    strip: { none: true },
+    target: {
+        android_arm64: {
+            srcs: ["proprietary/vendor/bin/hw/vendor.dolby.hardware.dms@2.0-service"],
+            shared_libs: ["liblog", "libutils", "libhidlbase", "libdapparamstorage", "libdlbdsservice",
+                "vendor.dolby.hardware.dms@2.0", "vendor.dolby.hardware.dms@2.0-impl",
+                "libc++", "libc", "libm", "libdl"],
+        },
+    },
+    compile_multilib: "64",
+    relative_install_path: "hw",
+    init_rc: ["vendor.dolby.hardware.dms@2.0-service.rc"],
+    vintf_fragments: ["vendor.dolby.hardware.dms@2.0-service.xml"],
+    required: ["dax-default.xml"],
+    prefer: true,
+    soc_specific: true,
+}
+
+// The tuning: the Moto file as the module installs it, with the volume leveler off in
+// every profile (that is the sound picked in the listening test on the A30).
+prebuilt_etc {
+    name: "dax-default.xml",
+    src: "proprietary/vendor/etc/dolby/dax-default.xml",
+    sub_dir: "dolby",
+    soc_specific: true,
+}
+
+prebuilt_etc {
+    name: "aualgo_sst.conf",
+    src: "proprietary/vendor/etc/aualgo/aualgo_sst.conf",
+    sub_dir: "aualgo",
+    soc_specific: true,
+}
