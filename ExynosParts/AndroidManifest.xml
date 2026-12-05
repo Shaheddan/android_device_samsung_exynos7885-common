@@ -71,6 +71,43 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Settings > System > Flashlight, listed there by Settings itself (IA_SETTINGS
+             tile) with "On · Medium" as its summary. Replaces FlashControl's old page. -->
+        <activity
+            android:name=".FlashActivity"
+            android:label="@string/flash_title"
+            android:icon="@drawable/ic_settings_flash"
+            android:theme="@style/Theme.Performance"
+            android:enableOnBackInvokedCallback="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.android.settings.action.IA_SETTINGS" />
+            </intent-filter>
+            <meta-data
+                android:name="com.android.settings.category"
+                android:value="com.android.settings.category.ia.system" />
+            <meta-data
+                android:name="com.android.settings.icon"
+                android:resource="@drawable/ic_settings_flash" />
+            <meta-data
+                android:name="com.android.settings.summary_uri"
+                android:value="content://org.lineageos.settings.exynos.flash/getDynamicSummary/flash" />
+        </activity>
+
+        <!-- The same page in the app drawer; the switch on the page turns this off. -->
+        <activity-alias
+            android:name=".FlashLauncher"
+            android:targetActivity=".FlashActivity"
+            android:label="@string/flash_title"
+            android:icon="@drawable/ic_flashlight"
+            android:roundIcon="@drawable/ic_flashlight"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- Settings > Network & internet > VoLTE (experimental), listed there by Settings
              itself (IA_SETTINGS tile). -->
         <activity
@@ -185,6 +222,10 @@
         <provider
             android:name=".PerfSummaryProvider"
             android:authorities="org.lineageos.settings.exynos.performance"
+            android:exported="true" />
+        <provider
+            android:name=".FlashSummaryProvider"
+            android:authorities="org.lineageos.settings.exynos.flash"
             android:exported="true" />
 
         <!-- Settings > Sound & vibration > Dolby Atmos, listed there by Settings itself
