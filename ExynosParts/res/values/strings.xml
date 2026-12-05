@@ -350,6 +350,17 @@
     <string name="screen_saturation">Saturation</string>
     <string name="screen_contrast">Contrast</string>
     <string name="screen_warmth">Warmth</string>
+    <!-- Performance split into sections -->
+    <string name="perf_header_settings">Settings</string>
+    <string name="perf_section_speed">Speed</string>
+    <string name="perf_section_gaming">Gaming</string>
+    <string name="perf_section_memory">Memory</string>
+    <string name="perf_section_speed_summary"><xliff:g id="profile">%1$s</xliff:g> · profiles and overclocking</string>
+    <string name="perf_section_gaming_on">On · <xliff:g id="level">%1$s</xliff:g></string>
+    <string name="perf_section_gaming_off">Off · games run like any other app</string>
+    <string name="perf_section_memory_summary"><xliff:g id="free">%1$s</xliff:g> GB available · zram <xliff:g id="zram">%2$d</xliff:g>%%</string>
+    <string name="perf_section_memory_swap"> · swap <xliff:g id="size">%1$s</xliff:g></string>
+
     <!-- Dolby Atmos (Settings > Sound & vibration) -->
     <string name="dolby_title">Dolby Atmos</string>
     <string name="dolby_tile_summary">Profiles, equalizer and sound effects</string>
