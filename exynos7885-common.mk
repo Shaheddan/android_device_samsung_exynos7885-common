@@ -42,8 +42,14 @@ PRODUCT_PACKAGES += \
     android.hardware.bluetooth.audio-impl \
     audio.bluetooth.default \
     audio.r_submix.default \
-    audio.usb.default \
-    SamsungDAP
+    audio.usb.default
+
+# Dolby Atmos (DAX3): the effect, the spatial sound effect and the Dolby service.
+# ExynosParts drives them from Settings > Sound & vibration > Dolby Atmos.
+PRODUCT_PACKAGES += \
+    libswdap \
+    libmsstwrapper \
+    vendor.dolby.hardware.dms@2.0-service
 
 PRODUCT_COPY_FILES += \
     frameworks/av/services/audiopolicy/config/bluetooth_audio_policy_configuration_7_0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/bluetooth_audio_policy_configuration.xml \
