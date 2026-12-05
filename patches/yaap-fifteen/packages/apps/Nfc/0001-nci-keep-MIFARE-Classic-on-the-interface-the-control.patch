@@ -1,0 +1,69 @@
+From f74ef6786d30d1313e6760d35766e507e7866641 Mon Sep 17 00:00:00 2001
+From: shahed <jamshidalinezhadian@gmail.com>
+Date: Sun, 6 Dec 2026 00:18:00 +0330
+Subject: [PATCH] nci: keep MIFARE Classic on the interface the controller
+ picked
+
+Samsung S.LSI NFC controllers (S3NRN82 on the Galaxy A40 and A20e) report
+MIFARE Classic as protocol 0x81 but activate it on their vendor interface
+0x80. Connecting then asked for interface 0x81, which the controller acks
+without ever activating the tag again, so every MIFARE Classic card was
+dropped ("Connect Failed", "Read NDEF error") before any app got it.
+
+Remember the vendor interface MIFARE Classic was activated on and use it
+for connect and reconnect. NXP and Broadcom chips activate MIFARE on the
+same number as the protocol, so nothing changes for them.
+---
+ nci/jni/NativeNfcTag.cpp | 15 +++++++++++++--
+ 1 file changed, 13 insertions(+), 2 deletions(-)
+
+diff --git a/nci/jni/NativeNfcTag.cpp b/nci/jni/NativeNfcTag.cpp
+index 3d00f9c..fdeb5c2 100644
+--- a/nci/jni/NativeNfcTag.cpp
++++ b/nci/jni/NativeNfcTag.cpp
+@@ -86,6 +86,13 @@ static bool sCheckNdefCapable = false;  // whether tag has NDEF capability
+ static tNFA_HANDLE sNdefTypeHandlerHandle = NFA_HANDLE_INVALID;
+ static tNFA_INTF_TYPE sCurrentRfInterface = NFA_INTERFACE_ISO_DEP;
+ static tNFA_INTF_TYPE sCurrentActivatedProtocl = NFA_INTERFACE_ISO_DEP;
++// RF interface MIFARE Classic is used on. Samsung S.LSI controllers report
++// MIFARE Classic as protocol 0x81 but activate it on their own vendor
++// interface 0x80, and they accept a select for interface 0x81 without ever
++// activating the tag again, so the tag was lost before any app saw it. Stay
++// on the vendor interface the controller picked; on NXP (0x80/0x80) and
++// Broadcom (0x81/0x81) chips this is the same interface as before.
++static tNFA_INTF_TYPE sMifareRfInterface = NFA_INTERFACE_MIFARE;
+ static uint8_t sCurrentActivatedMode = 0;
+ static std::vector<uint8_t> sRxDataBuffer;
+ static tNFA_STATUS sRxDataStatus = NFA_STATUS_OK;
+@@ -244,6 +251,10 @@ void nativeNfcTag_setTransceiveFlag(bool state) {
+  *******************************************************************************/
+ void nativeNfcTag_setActivatedRfProtocol(tNFA_INTF_TYPE rfProtocol) {
+   sCurrentActivatedProtocl = rfProtocol;
++  if (rfProtocol == NFC_PROTOCOL_MIFARE &&
++      sCurrentRfInterface >= NCI_INTERFACE_FIRST_VS) {
++    sMifareRfInterface = sCurrentRfInterface;
++  }
+ }
+ 
+ /*******************************************************************************
+@@ -583,7 +594,7 @@ static jint nativeNfcTag_doConnect(JNIEnv*, jobject, jint targetIdx) {
+       intfType = NFA_INTERFACE_FRAME;
+     }
+   } else if (sCurrentConnectedTargetType == TARGET_TYPE_MIFARE_CLASSIC) {
+-    intfType = NFA_INTERFACE_MIFARE;
++    intfType = sMifareRfInterface;
+   } else {
+     intfType = NFA_INTERFACE_ISO_DEP;
+   }
+@@ -812,7 +823,7 @@ static jint nativeNfcTag_doReconnect(JNIEnv*, jobject) {
+     retCode = reSelect(NFA_INTERFACE_FRAME, false);
+   } else if (sCurrentConnectedTargetProtocol == NFC_PROTOCOL_MIFARE) {
+     sCurrentConnectedTargetType = TARGET_TYPE_MIFARE_CLASSIC;
+-    retCode = reSelect(NFA_INTERFACE_MIFARE, false);
++    retCode = reSelect(sMifareRfInterface, false);
+   }
+ 
+   // Check what we are connected to
+-- 
+2.43.0
+
