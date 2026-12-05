@@ -6,7 +6,7 @@
 // Settings > Battery > Charging (bypass charging, charging control and charging speed)
 // and Settings > System > Performance (performance profiles) for the Exynos7885 Galaxy
 // phones. Runs as system (platform key, android.uid.system) to write the charger node,
-// use the hidden health API, set the profile property and restart the phone.
+// run charging control, set the profile property and restart the phone.
 android_app {
     name: "ExynosParts",
 
@@ -18,7 +18,6 @@ android_app {
     privileged: true,
 
     static_libs: [
-        "org.lineageos.platform.internal",
         "org.lineageos.settings.resources",
     ],
 

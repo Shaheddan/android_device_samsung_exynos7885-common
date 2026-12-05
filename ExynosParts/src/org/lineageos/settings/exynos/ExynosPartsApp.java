@@ -25,5 +25,7 @@ public class ExynosPartsApp extends Application {
                 PerfProfiles.confirmTrial();
             }
         }, new IntentFilter(Intent.ACTION_SHUTDOWN), Context.RECEIVER_EXPORTED);
+        // Charging control lives here on YAAP (no Lineage health service to run it).
+        ChargingControl.get(this).start();
     }
 }

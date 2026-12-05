@@ -23,3 +23,7 @@ exynos.perf.game.oc2            u:object_r:exynos_perf_prop:s0 exact bool
 # Screen colours (Settings > Display): the panel's colour mode, chosen by ExynosParts and
 # written to the panel by vendor init
 persist.exynos.screen_mode      u:object_r:exynos_perf_prop:s0 exact int
+# Charging speed (Settings > Battery > Charging): ExynosParts sets it and vendor init writes
+# the charger's AFC switch; the read-only one says whether the phone has that switch
+persist.exynos.fast_charge      u:object_r:exynos_perf_prop:s0 exact bool
+ro.exynos.fast_charge           u:object_r:exynos_perf_prop:s0 exact bool

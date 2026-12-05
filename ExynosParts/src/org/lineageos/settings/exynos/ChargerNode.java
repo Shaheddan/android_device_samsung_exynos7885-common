@@ -23,8 +23,8 @@ import java.nio.file.Files;
  * writing 1. The kernel clears it by itself when the cable is unplugged. EurekaV3 gives
  * the A10's micro-USB build the same behaviour (Samsung's used the node for Gear VR OTG).
  *
- * Charging control (the Lineage health HAL) drives the same node; this app only writes it
- * for "Bypass now", while charging control is switched off.
+ * Charging control (ChargingControl, in this app on YAAP) drives the same node; "Bypass
+ * now" writes it while charging control is switched off.
  */
 final class ChargerNode {
 

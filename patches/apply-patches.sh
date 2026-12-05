@@ -1,22 +1,22 @@
 #!/bin/bash
 # Applies the Exynos7885 phones' platform patches (A10, A20, A20e, A30, A30s, A40) to a
-# synced LineageOS tree. Run from the top of the tree:
+# synced YAAP fifteen tree. Run from the top of the tree:
 #   bash device/samsung/exynos7885-common/patches/apply-patches.sh --check   only test
 #   bash device/samsung/exynos7885-common/patches/apply-patches.sh           apply
-# An optional last argument picks the patch set (default lineage-22.2, the folder of the
+# An optional last argument picks the patch set (default yaap-fifteen, the folder of the
 # same name next to this script).
 # Patches already present (same subject in the project's recent history) are skipped, so
 # running it twice is safe. --check applies everything in a throwaway worktree of each
 # project and reports what would happen; the tree itself is not touched.
 # WHY a fixed git identity: git am refuses to commit without one. The patch author is kept.
 # WHY no --3way: it needs the patches' pre-image blobs, which shallow (--depth=1) trees do
-#   not have; each set is made against its own LineageOS branch.
+#   not have; each set is made against its own ROM branch.
 check=
 if [ "$1" = "--check" ]; then check=1; shift; fi
-ver=${1:-lineage-22.2}
+ver=${1:-yaap-fifteen}
 top=$(pwd)
 base="$(cd "$(dirname "$0")" && pwd)/$ver"
-[ -d "$top/.repo" ] || { echo "run this from the top of the LineageOS tree"; exit 1; }
+[ -d "$top/.repo" ] || { echo "run this from the top of the YAAP tree"; exit 1; }
 [ -d "$base" ] || { echo "no patch set: $base"; exit 1; }
 id=(-c user.name=exynos7885-patches -c user.email=exynos7885-patches@localhost)
 projects=$(cd "$base" && find . -name '*.patch' -printf '%h\n' | sed 's|^\./||' | sort -u)

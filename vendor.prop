@@ -1,5 +1,5 @@
 ## FRP
-# No ro.frp.pst on purpose: LineageOS has no Google setup wizard, so nothing could ever
+# No ro.frp.pst on purpose (as on LineageOS): without Google's setup wizard nothing could ever
 # clear factory reset protection, and a Google account left over from another ROM would
 # block every app install after a clean flash.
 

@@ -1,53 +1,55 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
   <!--
-    LineageOS 22.2 (Android 15) for Royna's Exynos7885 Samsung phones: A10, A20, A20e, A30,
-    A30s and A40, built locally in a LineageOS 22.2 tree. Copy this file to
-    .repo/local_manifests/exynos7885.xml. Uses LineageOS's own remote "github"
-    (https://github.com) and its default branch (lineage-22.2), so the LineageOS projects
-    below need no revision.
-    Platform patches for this tree: patches/apply-patches.sh lineage-22.2.
+    YAAP fifteen (Android 15) for Royna's Exynos7885 Samsung phones: A10, A20, A20e, A30,
+    A30s and A40, built locally in a YAAP tree:
+      repo init -u https://github.com/yaap/manifest.git -b fifteen --git-lfs
+    Copy this file to .repo/local_manifests/exynos7885.xml. YAAP's manifest has the
+    remotes "github" (https://github.com) and "lineage" (LineageOS, lineage-22.2), used
+    below. Kernel, the hardware forks and the IMS app are the same as in the LineageOS
+    22.2 build; the slsi sepolicy has its own yaap-fifteen branch.
+    Platform patches for this tree: patches/apply-patches.sh yaap-fifteen.
   -->
 
   <!-- Common device, vendor, kernel -->
-  <project path="device/samsung/exynos7885-common" name="Shaheddan/android_device_samsung_exynos7885-common" remote="github" revision="lineage-22.2" />
-  <project path="vendor/samsung/exynos7885-common" name="Shaheddan/proprietary_vendor_samsung_exynos7885-common" remote="github" revision="lineage-22.2" />
+  <project path="device/samsung/exynos7885-common" name="Shaheddan/android_device_samsung_exynos7885-common" remote="github" revision="yaap-fifteen" />
+  <project path="vendor/samsung/exynos7885-common" name="Shaheddan/proprietary_vendor_samsung_exynos7885-common" remote="github" revision="yaap-fifteen" />
   <project path="kernel/samsung/exynos7885" name="Shaheddan/android_kernel_samsung_exynos7885" remote="github" revision="android-15" clone-depth="1" />
 
   <!-- Devices -->
-  <project path="device/samsung/a10" name="Shaheddan/android_device_samsung_a10" remote="github" revision="lineage-22.2" />
-  <project path="device/samsung/a20" name="Shaheddan/android_device_samsung_a20" remote="github" revision="lineage-22.2" />
-  <project path="device/samsung/a20e" name="Shaheddan/android_device_samsung_a20e" remote="github" revision="lineage-22.2" />
-  <project path="device/samsung/a30" name="Shaheddan/android_device_samsung_a30" remote="github" revision="lineage-22.2" />
-  <project path="device/samsung/a30s" name="Shaheddan/android_device_samsung_a30s" remote="github" revision="lineage-22.2" />
-  <project path="device/samsung/a40" name="Shaheddan/android_device_samsung_a40" remote="github" revision="lineage-22.2" />
-  <project path="vendor/samsung/a10" name="Shaheddan/proprietary_vendor_samsung_a10" remote="github" revision="lineage-22.2" />
-  <project path="vendor/samsung/a20" name="Shaheddan/proprietary_vendor_samsung_a20" remote="github" revision="lineage-22.2" />
-  <project path="vendor/samsung/a20e" name="Shaheddan/proprietary_vendor_samsung_a20e" remote="github" revision="lineage-22.2" />
-  <project path="vendor/samsung/a30" name="Shaheddan/proprietary_vendor_samsung_a30" remote="github" revision="lineage-22.2" />
-  <project path="vendor/samsung/a30s" name="Shaheddan/proprietary_vendor_samsung_a30s" remote="github" revision="lineage-22.2" />
-  <project path="vendor/samsung/a40" name="Shaheddan/proprietary_vendor_samsung_a40" remote="github" revision="lineage-22.2" />
+  <project path="device/samsung/a10" name="Shaheddan/android_device_samsung_a10" remote="github" revision="yaap-fifteen" />
+  <project path="device/samsung/a20" name="Shaheddan/android_device_samsung_a20" remote="github" revision="yaap-fifteen" />
+  <project path="device/samsung/a20e" name="Shaheddan/android_device_samsung_a20e" remote="github" revision="yaap-fifteen" />
+  <project path="device/samsung/a30" name="Shaheddan/android_device_samsung_a30" remote="github" revision="yaap-fifteen" />
+  <project path="device/samsung/a30s" name="Shaheddan/android_device_samsung_a30s" remote="github" revision="yaap-fifteen" />
+  <project path="device/samsung/a40" name="Shaheddan/android_device_samsung_a40" remote="github" revision="yaap-fifteen" />
+  <project path="vendor/samsung/a10" name="Shaheddan/proprietary_vendor_samsung_a10" remote="github" revision="yaap-fifteen" />
+  <project path="vendor/samsung/a20" name="Shaheddan/proprietary_vendor_samsung_a20" remote="github" revision="yaap-fifteen" />
+  <project path="vendor/samsung/a20e" name="Shaheddan/proprietary_vendor_samsung_a20e" remote="github" revision="yaap-fifteen" />
+  <project path="vendor/samsung/a30" name="Shaheddan/proprietary_vendor_samsung_a30" remote="github" revision="yaap-fifteen" />
+  <project path="vendor/samsung/a30s" name="Shaheddan/proprietary_vendor_samsung_a30s" remote="github" revision="yaap-fifteen" />
+  <project path="vendor/samsung/a40" name="Shaheddan/proprietary_vendor_samsung_a40" remote="github" revision="yaap-fifteen" />
 
-  <!-- LineageOS Samsung hardware (hardware/samsung/nfc is in LineageOS's own manifest) -->
-  <project path="hardware/samsung" name="LineageOS/android_hardware_samsung" remote="github" />
-  <project path="hardware/samsung_slsi/libbt" name="LineageOS/android_hardware_samsung_slsi_libbt" remote="github" />
-  <project path="hardware/samsung_slsi/scsc_wifibt/wifi_hal" name="LineageOS/android_hardware_samsung_slsi_scsc_wifibt_wifi_hal" remote="github" />
-  <project path="hardware/samsung_slsi/scsc_wifibt/wpa_supplicant_lib" name="LineageOS/android_hardware_samsung_slsi_scsc_wifibt_wpa_supplicant_lib" remote="github" />
+  <!-- LineageOS Samsung hardware (hardware/samsung/nfc is already in YAAP's manifest) -->
+  <project path="hardware/samsung" name="android_hardware_samsung" remote="lineage" />
+  <project path="hardware/samsung_slsi/libbt" name="android_hardware_samsung_slsi_libbt" remote="lineage" />
+  <project path="hardware/samsung_slsi/scsc_wifibt/wifi_hal" name="android_hardware_samsung_slsi_scsc_wifibt_wifi_hal" remote="lineage" />
+  <project path="hardware/samsung_slsi/scsc_wifibt/wpa_supplicant_lib" name="android_hardware_samsung_slsi_scsc_wifibt_wpa_supplicant_lib" remote="lineage" />
 
   <!-- Exynos 7885 legacy userspace and sepolicy (Royna's, forked) -->
   <project path="hardware/samsung_slsi-linaro/graphics" name="Shaheddan/android_hardware_samsung_slsi-linaro_graphics" remote="github" revision="lineage-22.2" />
   <project path="hardware/samsung_slsi-linaro/exynos" name="Shaheddan/android_hardware_samsung_slsi-linaro_exynos" remote="github" revision="lineage-22.2" />
   <project path="hardware/samsung_slsi-linaro/config" name="Shaheddan/android_hardware_samsung_slsi-linaro_config" remote="github" revision="lineage-22.2" />
   <project path="hardware/samsung_slsi-linaro/openmax" name="Shaheddan/android_hardware_samsung_slsi-linaro_openmax" remote="github" revision="lineage-22.2" />
-  <project path="device/samsung_slsi/sepolicy" name="Shaheddan/android_device_samsung_slsi_sepolicy" remote="github" revision="lineage-22.2" />
+  <project path="device/samsung_slsi/sepolicy" name="Shaheddan/android_device_samsung_slsi_sepolicy" remote="github" revision="yaap-fifteen" />
   <project path="hardware/samsung-ext/interfaces" name="Shaheddan/hardware_samsung-extra_interfaces" remote="github" revision="lineage-22.2" />
 
-  <!-- slsi-linaro repos the forks above need on 22.2 (LineageOS's own): config.mk adds all
+  <!-- slsi-linaro repos the forks above need (LineageOS's own, lineage-22.2): config.mk adds all
        three to PRODUCT_SOONG_NAMESPACES and the exynos and openmax namespaces import
        interfaces -->
-  <project path="hardware/samsung_slsi-linaro/interfaces" name="LineageOS/android_hardware_samsung_slsi-linaro_interfaces" remote="github" />
-  <project path="hardware/samsung_slsi-linaro/exynos5" name="LineageOS/android_hardware_samsung_slsi-linaro_exynos5" remote="github" />
-  <project path="hardware/samsung_slsi-linaro/codec2" name="LineageOS/android_hardware_samsung_slsi-linaro_codec2" remote="github" />
+  <project path="hardware/samsung_slsi-linaro/interfaces" name="android_hardware_samsung_slsi-linaro_interfaces" remote="lineage" />
+  <project path="hardware/samsung_slsi-linaro/exynos5" name="android_hardware_samsung_slsi-linaro_exynos5" remote="lineage" />
+  <project path="hardware/samsung_slsi-linaro/codec2" name="android_hardware_samsung_slsi-linaro_codec2" remote="lineage" />
 
   <!-- IMS (VoLTE). Its rnnoise submodule comes through sync-s; the AEC3 commit it pins
        is not on any upstream branch, so it is fetched as its own project, as Royna does. -->

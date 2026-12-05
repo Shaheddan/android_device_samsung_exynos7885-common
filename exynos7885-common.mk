@@ -134,30 +134,20 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     android.hardware.keymaster@4.0-service.samsung
 
-# Lineage Health
-PRODUCT_PACKAGES += \
-    vendor.lineage.health-service.default
-
 # Settings > Battery > Charging: bypass charging, charging control and charging speed
-# on one page (replaces the stock entries, see patches/packages/apps/Settings).
+# on one page (see patches/yaap-fifteen/packages/apps/Settings). YAAP has no Lineage health
+# service, so ExynosParts runs charging control itself on the battery driver's
+# hmt_ta_charge node (0 pauses charging while the charger keeps powering the phone: true
+# bypass, measured on the A30 as +420 mA -> 0 mA with USB still online; EurekaV3 gives
+# the A10 the same node behaviour), and vendor init sets the charger's AFC switch from
+# persist.exynos.fast_charge.
 PRODUCT_PACKAGES += \
     ExynosParts
 
-# hmt_ta_charge=0 pauses charging while the charger keeps powering the phone (charger
-# off, buck on), so a limit or a schedule holds the level: true bypass. Measured on the
-# A30: battery current +420 mA -> 0 mA with USB still online. EurekaV3 gives the A10
-# (S2MU005, micro-USB) the same node behaviour. Slate mode is not bypass: it cuts the
-# charger off and reports the cable as unplugged.
-$(call soong_config_set,lineage_health,charging_control_charging_path,/sys/class/power_supply/battery/hmt_ta_charge)
-$(call soong_config_set,lineage_health,charging_control_charging_enabled,1)
-$(call soong_config_set,lineage_health,charging_control_charging_disabled,0)
-$(call soong_config_set,lineage_health,charging_control_supports_bypass,true)
-$(call soong_config_set,lineage_health,charging_control_supports_toggle,true)
-$(call soong_config_set,lineage_health,charging_control_supports_deadline,false)
+# Charging speed: only the phones with the AFC switch (not the A10)
 ifneq ($(TARGET_DEVICE),a10)
-$(call soong_config_set,lineage_health,fast_charge_node,/sys/class/sec/switch/afc_disable)
-$(call soong_config_set,lineage_health,fast_charge_value_none,1)
-$(call soong_config_set,lineage_health,fast_charge_value_fast_charge,0)
+PRODUCT_SYSTEM_EXT_PROPERTIES += \
+    ro.exynos.fast_charge=true
 endif
 
 # Media
@@ -201,8 +191,7 @@ PRODUCT_COPY_FILES += \
 
 # Overlays
 DEVICE_PACKAGE_OVERLAYS += \
-    $(LOCAL_PATH)/overlay \
-    $(LOCAL_PATH)/overlay-lineage
+    $(LOCAL_PATH)/overlay
 
 # Permissions
 PRODUCT_COPY_FILES += \
@@ -310,10 +299,6 @@ PRODUCT_PACKAGES += \
 
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/thermal/thermal_info_config.json:$(TARGET_COPY_OUT_VENDOR)/etc/thermal_info_config.json
-
-# Touch
-PRODUCT_PACKAGES += \
-    vendor.lineage.touch-service.samsung
 
 # USB
 PRODUCT_PACKAGES += \

@@ -50,7 +50,8 @@ BOARD_KERNEL_SEPARATED_DTBO := true
 BOARD_DTBO_CFG := $(COMMON_PATH)/configs/kernel/$(TARGET_DEVICE).cfg
 
 # Init
-$(call soong_config_set,libinit,vendor_init_lib,//$(COMMON_PATH):libinit_exynos7885)
+# YAAP still takes the vendor init library the older way (lineageGlobalVars).
+TARGET_INIT_VENDOR_LIB := //$(COMMON_PATH):libinit_exynos7885
 
 # Kernel
 BOARD_KERNEL_IMAGE_NAME := Image
@@ -79,26 +80,10 @@ DEVICE_MANIFEST_FILE := $(COMMON_PATH)/manifest.xml
 DEVICE_MATRIX_FILE := $(COMMON_PATH)/compatibility_matrix.xml
 DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE := \
     hardware/samsung/vintf/samsung_framework_compatibility_matrix.xml \
-    vendor/lineage/config/device_framework_matrix.xml
+    vendor/yaap/config/device_framework_matrix.xml
 
-# Touch HAL: the features the touch driver lists in /sys/class/sec/tsp/cmd_list
-# (glove_mode -> IGloveMode, hover_enable -> IStylusMode, singletap_enable ->
-# ITouchscreenGesture). With hardware/samsung patch 0007 the HAL registers
-# everything declared here, listed or not (system_server waits for every
-# declared one at boot), and skips listed features that aren't declared.
-ifneq ($(filter a30,$(TARGET_DEVICE)),)
-# melfas_mss100
-DEVICE_MANIFEST_FILE += $(COMMON_PATH)/manifest_touch_tsgesture.xml
-else ifneq ($(filter a30s,$(TARGET_DEVICE)),)
-# imagis ist40xx
-DEVICE_MANIFEST_FILE += $(COMMON_PATH)/manifest_touch_stylus_tsgesture.xml
-else ifneq ($(filter a40,$(TARGET_DEVICE)),)
-# imagis ist30xxh; some units have a zinitix bt532 instead, without hover
-DEVICE_MANIFEST_FILE += $(COMMON_PATH)/manifest_touch_stylus.xml
-else
-# a10 sec_incell_ts, a20 zinitix, a20e himax
-DEVICE_MANIFEST_FILE += $(COMMON_PATH)/manifest_touch.xml
-endif
+# No Lineage touch HAL: YAAP has nothing that uses it (it served LineageParts' touch
+# gestures and glove mode), and no vendor.lineage.touch AIDL to build it against.
 
 # NFC
 ODM_MANIFEST_SKUS += NFC
@@ -140,7 +125,6 @@ ENABLE_VENDOR_RIL_SERVICE := true
 
 # Sepolicy
 BOARD_SEPOLICY_TEE_FLAVOR := teegris
-include device/lineage/sepolicy/exynos/sepolicy.mk
 include device/samsung_slsi/sepolicy/sepolicy.mk
 include hardware/samsung-ext/interfaces/sepolicy/SEPolicy.mk
 BOARD_VENDOR_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/vendor

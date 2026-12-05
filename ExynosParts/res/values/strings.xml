@@ -260,4 +260,12 @@
     <string name="screen_saturation">Saturation</string>
     <string name="screen_contrast">Contrast</string>
     <string name="screen_warmth">Warmth</string>
+    <!-- Charging control notification (as the Lineage health service showed it) -->
+    <string name="cc_notification_channel">Charging control</string>
+    <string name="cc_notification_title">Charging control</string>
+    <string name="cc_notification_cancel_once">Cancel</string>
+    <string name="cc_notification_limit">Battery will be charged to %1$d%%</string>
+    <string name="cc_notification_limit_reached">Battery is charged to %1$d%%</string>
+    <string name="cc_notification_target">Battery will be fully charged at %1$s</string>
+    <string name="cc_notification_target_reached">Battery is charged</string>
 </resources>

@@ -885,3 +885,11 @@ on boot
 
 on property:persist.exynos.screen_mode=*
     write /sys/class/mdnie/mdnie/mode ${persist.exynos.screen_mode}
+
+# Charging speed (Settings > Battery > Charging): afc_disable 1 keeps the charger at 5 V
+# (slow), 0 lets it negotiate fast charging. Unset means fast, the kernel's default.
+on property:persist.exynos.fast_charge=false
+    write /sys/devices/virtual/sec/switch/afc_disable 1
+
+on property:persist.exynos.fast_charge=true
+    write /sys/devices/virtual/sec/switch/afc_disable 0

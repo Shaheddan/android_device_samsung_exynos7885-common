@@ -1,0 +1,190 @@
+From 86f2b6cf37e029754a1b9c354937927fb1bc6e39 Mon Sep 17 00:00:00 2001
+From: shahed <jamshidalinezhadian@gmail.com>
+Date: Sat, 5 Dec 2026 12:57:00 +0330
+Subject: [PATCH] samsung: leave out what YAAP has no Lineage parts for
+
+YAAP ships neither the Lineage SDK nor the vendor.lineage.livedisplay and
+vendor.lineage.touch AIDL interfaces, so AdvancedDisplay, SamsungDoze,
+the LiveDisplay HAL and the touch HAL can't be built there, and Soong
+stops on their missing dependencies even though no Exynos7885 phone
+installs them. Drop their build files.
+---
+ AdvancedDisplay/Android.bp  | 23 -------------
+ aidl/touch/Android.bp       | 27 ---------------
+ doze/Android.bp             | 27 ---------------
+ hidl/livedisplay/Android.bp | 65 -------------------------------------
+ 4 files changed, 142 deletions(-)
+ delete mode 100644 AdvancedDisplay/Android.bp
+ delete mode 100644 aidl/touch/Android.bp
+ delete mode 100644 doze/Android.bp
+ delete mode 100644 hidl/livedisplay/Android.bp
+
+diff --git a/AdvancedDisplay/Android.bp b/AdvancedDisplay/Android.bp
+deleted file mode 100644
+index 0b08da1..0000000
+--- a/AdvancedDisplay/Android.bp
++++ /dev/null
+@@ -1,23 +0,0 @@
+-//
+-// Copyright (C) 2020-2021 The LineageOS Project
+-//
+-// SPDX-License-Identifier: Apache-2.0
+-//
+-
+-android_app {
+-    name: "AdvancedDisplay",
+-
+-    srcs: ["src/**/*.java"],
+-
+-    certificate: "platform",
+-    platform_apis: true,
+-
+-    static_libs: [
+-        "org.lineageos.platform.internal",
+-        "org.lineageos.settings.resources",
+-    ],
+-
+-    optimize: {
+-        proguard_flags_files: ["proguard.flags"],
+-    },
+-}
+diff --git a/aidl/touch/Android.bp b/aidl/touch/Android.bp
+deleted file mode 100644
+index acd0135..0000000
+--- a/aidl/touch/Android.bp
++++ /dev/null
+@@ -1,27 +0,0 @@
+-//
+-// SPDX-FileCopyrightText: 2025 The LineageOS Project
+-// SPDX-License-Identifier: Apache-2.0
+-//
+-
+-cc_binary {
+-    name: "vendor.lineage.touch-service.samsung",
+-    defaults: ["samsung_header_path_defaults"],
+-    init_rc: ["vendor.lineage.touch-service.samsung.rc"],
+-    relative_install_path: "hw",
+-    proprietary: true,
+-    srcs: [
+-        "GloveMode.cpp",
+-        "HighTouchPollingRate.cpp",
+-        "KeyDisabler.cpp",
+-        "StylusMode.cpp",
+-        "TouchscreenGesture.cpp",
+-        "service.cpp",
+-    ],
+-    shared_libs: [
+-        "libbase",
+-        "liblog",
+-        "libbinder_ndk",
+-        "libutils",
+-        "vendor.lineage.touch-V1-ndk",
+-    ],
+-}
+diff --git a/doze/Android.bp b/doze/Android.bp
+deleted file mode 100644
+index 46ae0eb..0000000
+--- a/doze/Android.bp
++++ /dev/null
+@@ -1,27 +0,0 @@
+-//
+-// Copyright (C) 2024 The Pixel Experience Project
+-//
+-// SPDX-License-Identifier: Apache-2.0
+-//
+-
+-android_app {
+-    name: "SamsungDoze",
+-    defaults: ["SettingsLibDefaults"],
+-
+-    srcs: ["src/**/*.java"],
+-
+-    certificate: "platform",
+-    platform_apis: true,
+-    system_ext_specific: true,
+-
+-    static_libs: [
+-        "androidx.window.extensions",
+-        "androidx.window.sidecar",
+-        "org.lineageos.platform.internal",
+-        "org.lineageos.settings.resources",
+-    ],
+-
+-    optimize: {
+-        proguard_flags_files: ["proguard.flags"],
+-    },
+-}
+diff --git a/hidl/livedisplay/Android.bp b/hidl/livedisplay/Android.bp
+deleted file mode 100644
+index b6e71c7..0000000
+--- a/hidl/livedisplay/Android.bp
++++ /dev/null
+@@ -1,65 +0,0 @@
+-//
+-// SPDX-FileCopyrightText: 2019-2025 The LineageOS Project
+-// SPDX-License-Identifier: Apache-2.0
+-//
+-
+-filegroup {
+-    name: "vendor.lineage.livedisplay-samsung-exynos",
+-    srcs: [
+-        "AdaptiveBacklight.cpp",
+-        "DisplayColorCalibration.cpp",
+-        "DisplayModes.cpp",
+-        "ReadingEnhancementExynos.cpp",
+-        "SunlightEnhancementExynos.cpp",
+-        "serviceExynos.cpp",
+-    ],
+-}
+-
+-filegroup {
+-    name: "vendor.lineage.livedisplay-samsung-qcom",
+-    srcs: [
+-        "AdaptiveBacklight.cpp",
+-        "DisplayColorCalibration.cpp",
+-        "DisplayModes.cpp",
+-        "SunlightEnhancement.cpp",
+-        "service.cpp",
+-    ],
+-}
+-
+-cc_defaults {
+-    name: "livedisplay_samsung_defaults",
+-    defaults: ["hidl_defaults"],
+-    relative_install_path: "hw",
+-    shared_libs: [
+-        "libbase",
+-        "libbinder",
+-        "libhidlbase",
+-        "libutils",
+-        "vendor.lineage.livedisplay@2.0",
+-    ],
+-    header_libs: [
+-        "vendor.lineage.livedisplay-samsung-headers",
+-    ],
+-}
+-
+-cc_library_headers {
+-    name: "vendor.lineage.livedisplay-samsung-headers",
+-    vendor_available: true,
+-    export_include_dirs: ["include"],
+-}
+-
+-cc_binary {
+-    name: "vendor.lineage.livedisplay@2.0-service.samsung-exynos",
+-    defaults: ["livedisplay_samsung_defaults"],
+-    init_rc: ["vendor.lineage.livedisplay@2.0-service.samsung-exynos.rc"],
+-    srcs: [":vendor.lineage.livedisplay-samsung-exynos"],
+-    vendor: true,
+-}
+-
+-cc_binary {
+-    name: "vendor.lineage.livedisplay@2.0-service.samsung-qcom",
+-    defaults: ["livedisplay_samsung_defaults"],
+-    init_rc: ["vendor.lineage.livedisplay@2.0-service.samsung-qcom.rc"],
+-    srcs: [":vendor.lineage.livedisplay-samsung-qcom"],
+-    vendor: true,
+-}
+-- 
+2.43.0
+

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
-# vendor/lineage's kernel.mk only builds the kernel and dtbo.img when they are missing or
+# vendor/yaap's kernel.mk only builds the kernel and dtbo.img when they are missing or
 # the defconfig changed: neither rule depends on the kernel sources. So after syncing new
 # kernel commits, an existing out/ kept the old Image and dtbo.img.
 #
