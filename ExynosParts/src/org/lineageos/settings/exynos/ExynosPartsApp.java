@@ -25,6 +25,9 @@ public class ExynosPartsApp extends Application {
                 PerfProfiles.confirmTrial();
             }
         }, new IntentFilter(Intent.ACTION_SHUTDOWN), Context.RECEIVER_EXPORTED);
+        // Dolby Atmos lives in this (persistent) process: open the effect, apply the saved
+        // settings and follow outputs, calls and what's playing from boot on.
+        DolbyWatch.start(this);
         // Charging control lives here on YAAP (no Lineage health service to run it).
         ChargingControl.get(this).start();
     }
