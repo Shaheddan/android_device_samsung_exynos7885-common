@@ -20,6 +20,8 @@ android_app {
     static_libs: [
         "org.lineageos.platform.internal",
         "org.lineageos.settings.resources",
+        // Flashlight page: the Samsung-ext flashlight HAL.
+        "vendor.samsung_ext.hardware.camera.flashlight-V2-java",
     ],
 
     required: ["privapp_allowlist_org.lineageos.settings.exynos"],
