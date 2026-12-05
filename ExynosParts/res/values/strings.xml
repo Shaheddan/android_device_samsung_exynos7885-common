@@ -88,13 +88,13 @@
     <string name="perf_header_gaming">Gaming</string>
     <string name="perf_gaming_caption" formatted="false">While a game is open, the processor and graphics never drop below the level you pick, so the frame rate doesn\'t fall when you lift your finger. The switch and the level both change right away, no restart, whatever profile you use. Games are the apps the Play Store lists as games. Heat protection still slows the phone down if it gets too warm.</string>
     <string name="perf_gaming_title">Gaming boost</string>
-    <string name="perf_gaming_apps_title">Apps that count as games</string>
-    <string name="perf_gaming_apps_none">Add emulators or other apps the Play Store doesn\'t list as games</string>
+    <string name="perf_gaming_apps_title">Game list</string>
+    <string name="perf_gaming_apps_none">Every game on the phone. Add emulators and other apps here; Game Mode turns on by itself when one opens.</string>
     <plurals name="perf_gaming_apps_count">
-        <item quantity="one">%1$d app added, plus every game</item>
-        <item quantity="other">%1$d apps added, plus every game</item>
+        <item quantity="one">Every game, plus %1$d app you added. Game Mode turns on by itself when one opens.</item>
+        <item quantity="other">Every game, plus %1$d apps you added. Game Mode turns on by itself when one opens.</item>
     </plurals>
-    <string name="perf_gaming_apps_games">Already counted as games: %1$s</string>
+    <string name="perf_gaming_apps_games">Already in the list: %1$s</string>
     <string name="perf_gaming_summary_level">%1$s: big cores at least %2$s, little cores %3$s, graphics %4$s</string>
     <string name="perf_gaming_summary_off">Off: games run like any other app</string>
     <string name="perf_header_game_level">Gaming level</string>
@@ -353,7 +353,7 @@
     <!-- Performance split into sections -->
     <string name="perf_header_settings">Settings</string>
     <string name="perf_section_speed">Speed</string>
-    <string name="perf_section_gaming">Gaming</string>
+    <string name="perf_section_gaming">Game Mode</string>
     <string name="perf_section_memory">Memory</string>
     <string name="perf_section_speed_summary"><xliff:g id="profile">%1$s</xliff:g> · profiles and overclocking</string>
     <string name="perf_section_gaming_on">On · <xliff:g id="level">%1$s</xliff:g></string>
@@ -635,4 +635,100 @@
     <string name="flash_drawer_title">Show in app drawer</string>
     <string name="flash_drawer_summary">Open Flashlight straight from your app list</string>
     <string name="flash_footer">The level you pick stays after a restart and is also used by the Quick Settings flashlight. Leaving this page turns off a flashlight you turned on here.</string>
+    <!-- Game Mode (Performance > Game Mode, and its own app icon) -->
+    <string name="gm_title">Game Mode</string>
+    <string name="gm_is_on">Game Mode is on</string>
+    <string name="gm_is_off">Game Mode is off</string>
+    <plurals name="gm_games">
+        <item quantity="one"><xliff:g id="count">%d</xliff:g> game</item>
+        <item quantity="other"><xliff:g id="count">%d</xliff:g> games</item>
+    </plurals>
+    <string name="gm_sidebar_on">sidebar on</string>
+    <string name="gm_sidebar_off">sidebar off</string>
+    <string name="gm_boost">Gaming boost</string>
+    <string name="gm_boost_caption">Prioritises speed over battery while a game is open. Changes apply right away.</string>
+    <string name="gm_state_on">On</string>
+    <string name="gm_state_off">Off</string>
+    <string name="gm_off_line">Games run like any other app</string>
+    <string name="gm_turn_on">Turn on</string>
+    <string name="gm_turn_off">Turn off</string>
+    <string name="gm_fact_games">games</string>
+    <string name="gm_fact_sidebar">sidebar</string>
+    <string name="gm_fact_meter">meter</string>
+    <string name="gm_header_games">Games</string>
+    <string name="gm_header_play">While you play</string>
+    <string name="gm_header_shortcut">Shortcut</string>
+    <string name="gm_sidebar">Game sidebar</string>
+    <string name="gm_sidebar_desc">A small handle on the screen edge; swipe it in for the game panel</string>
+    <string name="gm_meter">FPS and RAM meter</string>
+    <string name="gm_meter_desc">Frame rate and free memory over the game. Hold and drag it to move it</string>
+    <string name="gm_solid">Solid meter background</string>
+    <string name="gm_solid_on">A small tile behind the numbers, easy to read on any game</string>
+    <string name="gm_solid_off">See-through, so less of the game is covered</string>
+    <string name="gm_meter_bg">Meter background</string>
+    <string name="gm_solid_tile">Solid tile</string>
+    <string name="gm_see_through">See-through</string>
+    <string name="gm_notif">Notifications</string>
+    <string name="gm_calls">Calls</string>
+    <string name="gm_bright">Brightness lock</string>
+    <string name="gm_bright_desc">Auto-brightness leaves the screen alone while you play</string>
+    <string name="gm_touch">Mistouch prevention</string>
+    <string name="gm_touch_desc">The notification shade stays shut in games; turn it off from the sidebar</string>
+    <string name="gm_colour">Game colour plus</string>
+    <string name="gm_colour_desc">Richer colours in games (the screen\'s Vivid mode)</string>
+    <string name="gm_see_it">See it in a game</string>
+    <string name="gm_see_it_desc">The sidebar and meter, live</string>
+    <string name="gm_on">On</string>
+    <string name="gm_off">Off</string>
+    <string name="gm_shown">Shown</string>
+    <string name="gm_hidden">Hidden</string>
+    <string name="gm_drawer">Show in app drawer</string>
+    <string name="gm_drawer_desc">Open Game Mode straight from your app list</string>
+    <string name="gm_footer">Everything under While you play only applies while a game from your list is open, and goes back to normal when you leave it. Heat protection still slows the phone down if it gets too warm.</string>
+
+    <string name="gm_notif_default">Default</string>
+    <string name="gm_notif_default_desc">Pop-ups as usual.</string>
+    <string name="gm_notif_default_short">Pop-ups as usual</string>
+    <string name="gm_notif_minimal">Minimal</string>
+    <string name="gm_notif_minimal_desc">No pop-ups over the game. Notifications wait in the shade; alarms and calls still come through.</string>
+    <string name="gm_notif_minimal_short">No pop-ups over the game</string>
+    <string name="gm_notif_off">Off</string>
+    <string name="gm_notif_off_desc">Do not disturb while you play: only what your Do not disturb settings allow gets through.</string>
+    <string name="gm_notif_off_short">Do not disturb while you play</string>
+    <string name="gm_calls_full">Full screen</string>
+    <string name="gm_calls_full_desc">The call screen opens over the game.</string>
+    <string name="gm_calls_full_short">The call screen opens over the game</string>
+    <string name="gm_calls_popup">Pop-up</string>
+    <string name="gm_calls_popup_desc">A small call bubble at the top; answer or decline without leaving the game.</string>
+    <string name="gm_calls_popup_short">A small call bubble at the top</string>
+    <string name="gm_calls_refuse">Refuse all</string>
+    <string name="gm_calls_refuse_desc">Calls are declined while you play and show up as missed calls.</string>
+    <string name="gm_calls_refuse_short">Calls are declined while you play</string>
+    <string name="gm_choice_footer">Only while a game from your list is open. Outside games everything works as usual.</string>
+    <string name="gm_pic_incoming">Incoming call</string>
+
+    <!-- the game panel and the meter -->
+    <string name="gm_handle_desc">Open the game panel</string>
+    <string name="gm_settings_desc">Game Mode settings</string>
+    <string name="gm_boost_on_line"><xliff:g id="level">%1$s</xliff:g>: speed before battery</string>
+    <string name="gm_boost_off_line">Off: normal speed</string>
+    <string name="gm_oc1_chip">OC 1</string>
+    <string name="gm_oc2_chip">OC 2</string>
+    <string name="gm_t_calls">Calls</string>
+    <string name="gm_t_notif">Notifications</string>
+    <string name="gm_t_bright">Brightness lock</string>
+    <string name="gm_t_meter">FPS and RAM</string>
+    <string name="gm_t_shot">Screenshot</string>
+    <string name="gm_t_shot_value">Take one</string>
+    <string name="gm_t_rec">Screen record</string>
+    <string name="gm_t_rec_start">Start</string>
+    <string name="gm_t_rec_on">Recording</string>
+    <string name="gm_t_touch">Mistouch</string>
+    <string name="gm_t_colour">Colour plus</string>
+    <string name="gm_live_fps">FPS</string>
+    <string name="gm_live_ram">GB RAM free</string>
+    <string name="gm_live_temp">battery</string>
+    <string name="gm_m_fps">FPS</string>
+    <string name="gm_m_ram">RAM</string>
+    <string name="gm_m_free">GB free</string>
 </resources>

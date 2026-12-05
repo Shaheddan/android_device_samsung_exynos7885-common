@@ -108,6 +108,29 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Game Mode > Notifications and Game Mode > Calls. -->
+        <activity
+            android:name=".GameChoiceActivity"
+            android:theme="@style/Theme.Performance"
+            android:enableOnBackInvokedCallback="true"
+            android:exported="false" />
+
+        <!-- Game Mode in the app drawer: opens Performance's Game Mode page in a task of its
+             own. The page's "Show in app drawer" switch turns this off. -->
+        <activity
+            android:name=".GameModeHome"
+            android:label="@string/gm_title"
+            android:icon="@drawable/ic_game_mode"
+            android:roundIcon="@drawable/ic_game_mode"
+            android:taskAffinity="org.lineageos.settings.exynos.gamemode"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
         <!-- Settings > Network & internet > VoLTE (experimental), listed there by Settings
              itself (IA_SETTINGS tile). -->
         <activity
