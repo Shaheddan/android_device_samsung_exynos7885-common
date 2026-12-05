@@ -7,5 +7,7 @@
     <privapp-permissions package="org.lineageos.settings.exynos">
         <!-- Settings > System > Performance restarts the phone to apply a profile. -->
         <permission name="android.permission.REBOOT" />
+        <!-- Dolby Atmos follows which output media plays on. -->
+        <permission name="android.permission.MODIFY_AUDIO_ROUTING" />
     </privapp-permissions>
 </permissions>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!-- Dolby Atmos (Android 15 and 16): a point with sound rising over it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?android:attr/colorControlNormal">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M12 13.2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5.8 17.2a6.4 6.4 0 0 1 12.4 0l1.9-.6a8.4 8.4 0 0 0-16.2 0zM2.9 18.1a9.4 9.4 0 0 1 18.2 0l1.9-.6a11.4 11.4 0 0 0-22 0z" />
+</vector>
