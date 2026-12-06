@@ -1,0 +1,11 @@
+# Key layout for the touchscreen. Every Samsung touch driver on these phones
+# registers its input device as "sec_touchscreen"; without this file Android
+# falls back to Generic.kl, where key 172 (KEY_HOMEPAGE) is a plain HOME key
+# that can't wake the screen.
+#
+# With double tap to wake on, the power HAL writes "aot_enable,1" to the
+# panel. On a sleeping screen the IST40xx driver (A30s) reports the double tap
+# as KEY_HOMEPAGE, other drivers as KEY_WAKEUP: both have to wake the phone.
+
+key 143   WAKEUP
+key 172   WAKEUP
