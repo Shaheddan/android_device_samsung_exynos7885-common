@@ -22,5 +22,5 @@
 /dev/block/platform/13500000.dwmmc0/by-name/recovery	/recovery	emmc	defaults	recoveryonly
 
 # VOLD :: fstab.a20e
-/devices/platform/13550000.dwmmc2/mmc_host/mmc1*        auto        vfat    defaults    voldmanaged=sdcard:auto
+/devices/platform/13550000.dwmmc2/mmc_host/mmc1*        auto        vfat    defaults    voldmanaged=sdcard:auto,encryptable=userdata
 /devices/platform/13600000.usb/13600000.dwc3*		auto        auto    defaults    voldmanaged=usb:auto
