@@ -217,3 +217,11 @@
 /dev/input/event* 0660 system input
 /sys/devices/virtual/input/input*   enable      0660  system   input
 /sys/devices/virtual/input/input*   poll_delay  0660  system   input
+
+# The rules above only match inputs registered under /sys/devices/virtual/input.
+# The sensor HAL runs as system and opens enable/poll_delay on every sensor input,
+# so match them through /sys/class/input too: ueventd resolves that path for any
+# input device, whichever parent it hangs off. Without it the nodes stay root:root
+# and the HAL gets EACCES, leaving every sensor dead.
+/sys/class/input/input*   enable      0664  system   radio
+/sys/class/input/input*   poll_delay  0664  system   radio
