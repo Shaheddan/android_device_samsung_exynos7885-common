@@ -29,7 +29,7 @@ public class DolbyTile extends TileService {
     @Override
     public void onClick() {
         final DolbyEngine e = DolbyEngine.get(this);
-        e.setEnabled(!e.enabled());
+        if (e.masterEnabled()) e.setEnabled(!e.enabled());
         update();
     }
 
@@ -37,6 +37,13 @@ public class DolbyTile extends TileService {
         final Tile t = getQsTile();
         if (t == null) return;
         final DolbyEngine e = DolbyEngine.get(this);
+        if (!e.masterEnabled()) {
+            t.setLabel(getString(R.string.dolby_title));
+            t.setSubtitle(getString(R.string.dolby_master_disabled));
+            t.setState(Tile.STATE_UNAVAILABLE);
+            t.updateTile();
+            return;
+        }
         final boolean on = e.enabled();
         t.setState(on ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
         t.setLabel(getString(R.string.dolby_title));
