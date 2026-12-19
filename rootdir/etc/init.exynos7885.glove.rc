@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Accept only YAAP's two literal values. Never forward a property as a TSP command.
+on property:debug.touch_sensitivity_mode=1
+    write /sys/class/sec/tsp/cmd glove_mode,1
+
+on property:debug.touch_sensitivity_mode=0
+    write /sys/class/sec/tsp/cmd glove_mode,0

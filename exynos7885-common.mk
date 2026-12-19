@@ -200,6 +200,13 @@ PRODUCT_COPY_FILES += \
 DEVICE_PACKAGE_OVERLAYS += \
     $(LOCAL_PATH)/overlay
 
+# YAAP Display sensitivity switch. The A20e Himax build lacks high sense.
+ifneq ($(filter a10 a20 a30 a30s a40,$(TARGET_DEVICE) $(patsubst yaap_%,%,$(TARGET_PRODUCT))),)
+DEVICE_PACKAGE_OVERLAYS += $(LOCAL_PATH)/overlay-glove
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/rootdir/etc/init.exynos7885.glove.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.exynos7885.glove.rc
+endif
+
 # Permissions
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.audio.low_latency.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.audio.low_latency.xml \
