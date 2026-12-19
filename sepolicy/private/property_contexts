@@ -29,3 +29,6 @@ exynos.perf.game.oc2            u:object_r:exynos_perf_prop:s0 exact bool
 # Screen colours (Settings > Display): the panel's colour mode, chosen by ExynosParts and
 # written to the panel by vendor init
 persist.exynos.screen_mode      u:object_r:exynos_perf_prop:s0 exact int
+
+# Same system_app to vendor init control path as the other ExynosParts switches.
+exynos.dolby.active             u:object_r:exynos_perf_prop:s0 exact bool
