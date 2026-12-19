@@ -7,6 +7,8 @@ init_daemon_domain(hal_dms_default)
 type hal_dms_hwservice, hwservice_manager_type;
 type dolby_vendor_data_file, file_type, data_file_type;
 
+# libhidl checks hwservicemanager.ready before registering IDms.
+get_prop(hal_dms_default, hwservicemanager_prop)
 hwbinder_use(hal_dms_default)
 add_hwservice(hal_dms_default, hal_dms_hwservice)
 
