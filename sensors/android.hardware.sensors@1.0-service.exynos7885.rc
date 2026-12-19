@@ -1,3 +1,21 @@
+# These controls can still be owned by root after ueventd coldboot.
+# Use the sensor core links because the input numbers vary between panels.
+# Only change the owner. The driver supplies the mode and group.
+on early-boot
+    chown system /sys/class/sensor_event/symlink/accelerometer_sensor/enable
+    chown system /sys/class/sensor_event/symlink/accelerometer_sensor/poll_delay
+    chown system /sys/class/sensor_event/symlink/gyro_sensor/enable
+    chown system /sys/class/sensor_event/symlink/gyro_sensor/poll_delay
+    chown system /sys/class/sensor_event/symlink/magnetic_sensor/enable
+    chown system /sys/class/sensor_event/symlink/magnetic_sensor/poll_delay
+    chown system /sys/class/sensor_event/symlink/light_sensor/enable
+    chown system /sys/class/sensor_event/symlink/light_sensor/poll_delay
+    chown system /sys/class/sensor_event/symlink/proximity_sensor/enable
+    chown system /sys/class/sensor_event/symlink/SignificantMotionDetector/enable
+    chown system /sys/class/sensor_event/symlink/tilt_sensor/enable
+    chown system /sys/class/sensor_event/symlink/step_cnt_sensor/enable
+    chown system /sys/class/sensor_event/symlink/step_det_sensor/enable
+
 service vendor.sensors-hal-1-0 /vendor/bin/hw/android.hardware.sensors@1.0-service.exynos7885
     interface android.hardware.sensors@1.0::ISensors default
     class hal
