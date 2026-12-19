@@ -65,6 +65,16 @@ final class DolbyWatch {
         sInstance.begin();
     }
 
+    static void refreshPlayback() {
+        final DolbyWatch w = sInstance;
+        if (w == null) return;
+        w.mHandler.removeCallbacks(w.mRelease);
+        if (w.mEngine.masterEnabled()) {
+            w.mEngine.refreshOutput();
+            w.evaluate(w.mAudio.getActivePlaybackConfigurations());
+        }
+    }
+
     static SharedPreferences apps(Context c) {
         return c.getSharedPreferences("dolby_apps", Context.MODE_PRIVATE);
     }
@@ -92,7 +102,7 @@ final class DolbyWatch {
         } catch (RuntimeException e) {
             android.util.Log.w("ExynosDolby", "Using binder death checks", e);
         }
-        mEngine.start();
+        mEngine.syncMaster();
         mAudio.registerAudioDeviceCallback(new AudioDeviceCallback() {
             @Override
             public void onAudioDevicesAdded(AudioDeviceInfo[] added) {
@@ -107,6 +117,7 @@ final class DolbyWatch {
         mAudio.registerAudioPlaybackCallback(new AudioManager.AudioPlaybackCallback() {
             @Override
             public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> configs) {
+                if (!mEngine.masterEnabled()) return;
                 if (!mWatchServer) mEngine.checkServer();
                 mEngine.onOutputChanged();
                 evaluate(configs);
@@ -153,6 +164,7 @@ final class DolbyWatch {
 
     /** Picks the profile for what's playing now, if any rule asks for one. */
     private void evaluate(List<AudioPlaybackConfiguration> configs) {
+        if (!mEngine.masterEnabled()) return;
         final SharedPreferences g = mEngine.prefs();
         final boolean byApp = g.getBoolean(DolbyEngine.K_APP_SWITCH, true);
         final boolean hpOnly = g.getBoolean(DolbyEngine.K_APP_HP_ONLY, false);
@@ -198,6 +210,7 @@ final class DolbyWatch {
     private final Runnable mRelease = () -> apply(-1, null);
 
     private void apply(int profile, String reason) {
+        if (!mEngine.masterEnabled()) return;
         final int before = mEngine.profile();
         mEngine.setOverride(profile, reason);
         final int after = mEngine.profile();

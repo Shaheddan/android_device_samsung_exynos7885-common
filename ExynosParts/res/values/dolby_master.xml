@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dolby_master">Use built-in Dolby</string>
+    <string name="dolby_master_on">Turn off to use another audio module.</string>
+    <string name="dolby_master_off">Dolby, spatial sound and volume boost are off.</string>
+    <string name="dolby_master_restore">Your profiles are saved. Turn Dolby back on to restore your settings.</string>
+    <string name="dolby_master_disabled">Disabled in Settings</string>
+    <string name="dolby_master_error">Could not switch the Dolby service. Check the system log.</string>
+</resources>
