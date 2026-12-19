@@ -145,17 +145,56 @@ final class DolbyEngine {
 
     // ---- the effect ------------------------------------------------------------------
 
+    // This switch is global. The existing switch belongs to the output profile.
+    private static final String MASTER = "built_in_engine";
+    private static final String ACTIVE = "exynos.dolby.active";
+
+    boolean masterEnabled() {
+        return mPrefs.getBoolean(MASTER, true);
+    }
+
+    void setMasterEnabled(boolean on) {
+        if (on == masterEnabled()) return;
+        mPrefs.edit().putBoolean(MASTER, on).apply();
+        syncMaster();
+        notifyChanged();
+    }
+
+    void syncMaster() {
+        final boolean on = masterEnabled();
+        if (!on) {
+            mOverride = -1;
+            mOverrideReason = null;
+            // Release every client before init stops the service. This does
+            // not change the stored profile, per-device preference or boost.
+            if (mFx != null && mFx.hasControl()) mFx.setOn(false, true);
+            releaseEffects();
+        }
+        try {
+            android.os.SystemProperties.set(ACTIVE, on ? "1" : "0");
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Cannot signal Dolby service", e);
+            android.widget.Toast.makeText(mContext, R.string.dolby_master_error,
+                    android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (on) {
+            mHandler.removeCallbacks(mRetryStart);
+            mHandler.postDelayed(mRetryStart, 500);
+        }
+    }
+
     // Keep the handle across playback changes. DMS may start later than AudioFlinger.
     void start() {
         mHandler.removeCallbacks(mRetryStart);
-        if (mServerDown) return;
+        if (!masterEnabled() || mServerDown) return;
         refreshOutput();
         if (openEffect()) applyAll();
         else retry();
     }
 
     private void retry() {
-        if (mServerDown || mRetry >= 8 || mHandler.hasCallbacks(mRetryStart)) return;
+        if (!masterEnabled() || mServerDown || mRetry >= 8 || mHandler.hasCallbacks(mRetryStart)) return;
         mHandler.postDelayed(mRetryStart, 500L << Math.min(mRetry++, 4));
     }
 
@@ -296,6 +335,7 @@ final class DolbyEngine {
 
     /** Called when outputs come and go; re-applies once routing has settled. */
     void onOutputChanged() {
+        if (!masterEnabled()) return;
         mHandler.removeCallbacks(mOutputCheck);
         mHandler.postDelayed(mOutputCheck, 350);
     }
@@ -414,6 +454,7 @@ final class DolbyEngine {
     // ---- top level -------------------------------------------------------------------
 
     void setEnabled(boolean on) {
+        if (!masterEnabled()) return;
         mPrefs.edit().putBoolean(dk(K_ENABLED), on).apply();
         applyAll();
         notifyChanged();
@@ -429,6 +470,7 @@ final class DolbyEngine {
 
     /** An app's or detected profile while it plays; -1 goes back to the chosen one. */
     void setOverride(int profile, String reason) {
+        if (!masterEnabled()) return;
         if (profile >= 0) profile = normalize(profile);
         if (profile == baseProfile()) profile = -1;
         if (profile == mOverride) return;
@@ -884,7 +926,7 @@ final class DolbyEngine {
     /** Sends everything for the profile in use. */
     void applyAll() {
         mHandler.removeCallbacks(mApplyLater);
-        if (mFx == null) return;
+        if (!masterEnabled() || mFx == null) return;
         try {
             final int p = profile();
             final boolean on = enabled();
@@ -1176,6 +1218,7 @@ final class DolbyEngine {
      * Dolby is on or off and has its own limiter, so the boost doesn't clip.
      */
     private void applyBoost() {
+        if (!masterEnabled() || mServerDown || mFx == null) return;
         final int b = boost();
         try {
             if (b <= 0) {

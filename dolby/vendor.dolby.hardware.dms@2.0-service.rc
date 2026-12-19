@@ -6,5 +6,14 @@ on post-fs-data
 
 service dms-hal-2-0 /vendor/bin/hw/vendor.dolby.hardware.dms@2.0-service
     class hal
+    disabled
     user media
     group audio media
+
+# ExynosParts requests DMS only when the global switch is enabled. Keeping
+# the service disabled by default avoids a brief attach on a disabled boot.
+on property:exynos.dolby.active=1
+    start dms-hal-2-0
+
+on property:exynos.dolby.active=0
+    stop dms-hal-2-0

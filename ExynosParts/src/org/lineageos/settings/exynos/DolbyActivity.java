@@ -36,6 +36,18 @@ public class DolbyActivity extends DolbyPage {
     }
 
     private void build() {
+        final boolean use = mEngine.masterEnabled();
+        mContent.addView(group(switchRow(DolbyIcons.DOLBY, R.string.dolby_master,
+                use ? R.string.dolby_master_on : R.string.dolby_master_off,
+                use, value -> {
+                    mEngine.setMasterEnabled(value);
+                    DolbyWatch.refreshPlayback();
+                })));
+        if (!use) {
+            mWave = null;
+            mContent.addView(footer(getString(R.string.dolby_master_restore)));
+            return;
+        }
         final boolean on = mEngine.enabled();
         final int p = profile();
         mContent.addView(hero(on, p));
