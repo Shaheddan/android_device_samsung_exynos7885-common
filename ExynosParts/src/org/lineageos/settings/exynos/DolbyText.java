@@ -66,6 +66,7 @@ final class DolbyText {
     /** "On · Movie" or "Off", for Settings and the tile. */
     static String summary(Context c) {
         final DolbyEngine e = DolbyEngine.get(c);
+        if (!e.masterEnabled()) return c.getString(R.string.dolby_master_disabled);
         if (!e.enabled()) return c.getString(R.string.dolby_off);
         return c.getString(R.string.dolby_on_profile, c.getString(profileName(e.profile())));
     }
