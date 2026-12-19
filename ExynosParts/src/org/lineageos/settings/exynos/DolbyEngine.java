@@ -97,6 +97,8 @@ final class DolbyEngine {
     private DolbyEffect mFx;
     private LoudnessEnhancer mBoost;
     private int mRetry;
+    private final Runnable mRetryStart = this::start;
+    private boolean mServerDown;
     private int mLastHalProfile = -1;
 
     // Where the sound goes right now.
@@ -143,14 +145,18 @@ final class DolbyEngine {
 
     // ---- the effect ------------------------------------------------------------------
 
-    /** Opens the effect (retrying a few times while the audio side starts) and applies. */
+    // Keep the handle across playback changes. DMS may start later than AudioFlinger.
     void start() {
+        mHandler.removeCallbacks(mRetryStart);
+        if (mServerDown) return;
         refreshOutput();
-        if (openEffect()) {
-            applyAll();
-        } else if (mRetry < 8) {
-            mHandler.postDelayed(this::start, 1500L << Math.min(mRetry++, 4));
-        }
+        if (openEffect()) applyAll();
+        else retry();
+    }
+
+    private void retry() {
+        if (mServerDown || mRetry >= 8 || mHandler.hasCallbacks(mRetryStart)) return;
+        mHandler.postDelayed(mRetryStart, 500L << Math.min(mRetry++, 4));
     }
 
     private boolean openEffect() {
@@ -159,32 +165,62 @@ final class DolbyEngine {
             mFx = new DolbyEffect(PRIORITY);
             mLastHalProfile = -1;
             mFx.raw().setControlStatusListener((effect, granted) -> {
-                if (granted) mHandler.post(this::applyAll);
+                if (granted) mHandler.post(() -> {
+                    if (mFx == null || mFx.raw() != effect) return;
+                    mLastHalProfile = -1;
+                    applyAll();
+                });
             });
             Log.i(TAG, "Dolby effect opened");
             return true;
         } catch (ReflectiveOperationException | RuntimeException e) {
             Log.w(TAG, "Dolby effect not available yet: " + e);
+            if (mFx != null) mFx.release();
             mFx = null;
             return false;
         }
     }
 
-    /** After an audio server restart the old effect is dead: open it again. */
-    void heal() {
-        if (mFx != null && mFx.alive()) return;
-        Log.i(TAG, "reopening the Dolby effect");
+    private void releaseEffects() {
+        mHandler.removeCallbacks(mRetryStart);
+        mHandler.removeCallbacks(mApplyLater);
+        mHandler.removeCallbacks(mOutputCheck);
         if (mFx != null) mFx.release();
         mFx = null;
-        if (mBoost != null) {
-            try {
-                mBoost.release();
-            } catch (RuntimeException ignored) {
-            }
-            mBoost = null;
-        }
+        mLastHalProfile = -1;
+        releaseBoost();
         mRetry = 0;
+    }
+
+    private void releaseBoost() {
+        if (mBoost == null) return;
+        try {
+            mBoost.setEnabled(false);
+        } catch (RuntimeException ignored) {
+        }
+        try {
+            mBoost.release();
+        } catch (RuntimeException ignored) {
+        }
+        mBoost = null;
+    }
+
+    void onServerDown() {
+        mServerDown = true;
+        releaseEffects();
+    }
+
+    void onServerUp() {
+        mServerDown = false;
         start();
+    }
+
+    // Only needed on builds that deny the audio server state callback.
+    void checkServer() {
+        if (mFx != null && mFx.dead()) {
+            releaseEffects();
+            start();
+        }
     }
 
     boolean available() {
@@ -265,7 +301,6 @@ final class DolbyEngine {
     }
 
     private final Runnable mOutputCheck = () -> {
-        heal();
         if (refreshOutput()) {
             applyAll();
             notifyChanged();
@@ -854,16 +889,25 @@ final class DolbyEngine {
             final int p = profile();
             final boolean on = enabled();
             if (mLastHalProfile != p) {
-                mFx.setProfile(p, true);
+                if (!mFx.setProfile(p, true)) {
+                    retry();
+                    return;
+                }
                 mLastHalProfile = p;
             }
             syncTuning(p);
             applyProfileSettings(p);
             applyGains(p);
-            mFx.setOn(on || spatialOn(p), false);
+            if (!mFx.setOn(on || spatialOn(p), false)) {
+                retry();
+                return;
+            }
+            mHandler.removeCallbacks(mRetryStart);
+            mRetry = 0;
             applyBoost();
         } catch (RuntimeException e) {
             Log.w(TAG, "applying Dolby settings failed", e);
+            retry();
         }
     }
 
@@ -1147,7 +1191,7 @@ final class DolbyEngine {
             mBoost.setEnabled(true);
         } catch (RuntimeException e) {
             Log.w(TAG, "volume boost failed", e);
-            mBoost = null;
+            releaseBoost();
         }
     }
 

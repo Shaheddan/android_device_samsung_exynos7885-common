@@ -154,13 +154,15 @@ final class DolbyEffect {
         }
     }
 
-    /** False once the audio server behind this effect has gone away. */
-    boolean alive() {
+    // A successful getParameter returns a byte count. Only a dead binder means
+    // we must replace the handle. Unsupported vendor queries are not a death signal.
+    boolean dead() {
         try {
             final byte[] b = new byte[12];
             put(PARAM_ENABLE, b, 0);
-            return status(sGetParam.invoke(mEffect, PARAM_ENABLE + PARAM_VALUES, b)) == 0;
-        } catch (ReflectiveOperationException | RuntimeException e) {
+            return status(sGetParam.invoke(mEffect, PARAM_ENABLE + PARAM_VALUES, b))
+                    == AudioEffect.ERROR_DEAD_OBJECT;
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
             return false;
         }
     }
@@ -193,34 +195,39 @@ final class DolbyEffect {
 
     // ---- on/off and profile ----------------------------------------------------------
 
-    void setOn(boolean on, boolean force) {
-        if (!force && mLastOn != null && mLastOn == on) return;
+    boolean setOn(boolean on, boolean force) {
+        if (!force && mLastOn != null && mLastOn == on) return true;
         try {
-            mEffect.setEnabled(on);
+            if (mEffect.setEnabled(on) != AudioEffect.SUCCESS) return false;
         } catch (RuntimeException e) {
             Log.w(TAG, "setEnabled(" + on + ") failed", e);
+            return false;
         }
         try {
             setInt(PARAM_ENABLE, on ? 1 : 0);
         } catch (Exception e) {
             Log.w(TAG, "enable failed: " + e.getMessage());
+            return false;
         }
         mLastOn = on;
+        return true;
     }
 
     int getProfile() throws Exception {
         return getInt(PARAM_PROFILE);
     }
 
-    void setProfile(int profile, boolean force) {
-        if (!force && mLastProfile == profile) return;
+    boolean setProfile(int profile, boolean force) {
+        if (!force && mLastProfile == profile) return true;
         try {
             setInt(PARAM_PROFILE, profile);
         } catch (Exception e) {
             Log.w(TAG, "setProfile(" + profile + ") failed: " + e.getMessage());
+            return false;
         }
         mLastProfile = profile;
         mSentCpdp.clear();
+        return true;
     }
 
     void resetProfile(int profile) {
@@ -286,7 +293,7 @@ final class DolbyEffect {
     int[] getDap(Dap p, int profile) throws Exception {
         final byte[] b = new byte[(p.length + 2) * 4];
         final int id = (p.id << 16) + (profile << 8) + PARAM_GET_PROFILE;
-        if (status(sGetParam.invoke(mEffect, id, b)) != 0) throw new IllegalStateException("status");
+        if (status(sGetParam.invoke(mEffect, id, b)) < p.length * 4) throw new IllegalStateException("status");
         return getAll(b, p.length);
     }
 
@@ -355,7 +362,7 @@ final class DolbyEffect {
     private int nameLength(int port) {
         try {
             final byte[] b = new byte[4];
-            if (status(sGetParam.invoke(mEffect, (port << 16) + PARAM_TUNING_LEN, b)) != 0) return 0;
+            if (status(sGetParam.invoke(mEffect, (port << 16) + PARAM_TUNING_LEN, b)) < 4) return 0;
             return Math.max(0, get(b, 0));
         } catch (ReflectiveOperationException | RuntimeException e) {
             return 0;
@@ -364,10 +371,10 @@ final class DolbyEffect {
 
     private String readString(int port, int param) {
         final int len = nameLength(port);
-        if (len <= 0) return null;
+        if (len <= 0 || len > 65536) return null;
         try {
             final byte[] b = new byte[((len + 4) >> 2) * 4];
-            if (status(sGetParam.invoke(mEffect, (port << 16) + param, b)) != 0) return null;
+            if (status(sGetParam.invoke(mEffect, (port << 16) + param, b)) < len - 1) return null;
             return new String(b, StandardCharsets.UTF_8).substring(0, Math.max(len - 1, 0));
         } catch (ReflectiveOperationException | RuntimeException e) {
             return null;
@@ -475,7 +482,7 @@ final class DolbyEffect {
     private int getInt(int param) throws Exception {
         final byte[] b = new byte[12];
         put(param, b, 0);
-        if (status(sGetParam.invoke(mEffect, param + PARAM_VALUES, b)) != 0) {
+        if (status(sGetParam.invoke(mEffect, param + PARAM_VALUES, b)) < 4) {
             throw new IllegalStateException("bad status");
         }
         return get(b, 0);
