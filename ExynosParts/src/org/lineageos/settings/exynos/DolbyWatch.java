@@ -57,6 +57,7 @@ final class DolbyWatch {
     private final PackageManager mPm;
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private Method mClientUid, mIsActive;
+    private boolean mWatchServer;
 
     static synchronized void start(Context c) {
         if (sInstance != null) return;
@@ -81,6 +82,16 @@ final class DolbyWatch {
     }
 
     private void begin() {
+        try {
+            mAudio.setAudioServerStateCallback(mContext.getMainExecutor(),
+                    new AudioManager.AudioServerStateCallback() {
+                        @Override public void onAudioServerDown() { mEngine.onServerDown(); }
+                        @Override public void onAudioServerUp() { mEngine.onServerUp(); }
+                    });
+            mWatchServer = true;
+        } catch (RuntimeException e) {
+            android.util.Log.w("ExynosDolby", "Using binder death checks", e);
+        }
         mEngine.start();
         mAudio.registerAudioDeviceCallback(new AudioDeviceCallback() {
             @Override
@@ -96,7 +107,7 @@ final class DolbyWatch {
         mAudio.registerAudioPlaybackCallback(new AudioManager.AudioPlaybackCallback() {
             @Override
             public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> configs) {
-                mEngine.heal();
+                if (!mWatchServer) mEngine.checkServer();
                 mEngine.onOutputChanged();
                 evaluate(configs);
             }
