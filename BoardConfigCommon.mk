@@ -40,6 +40,10 @@ $(call soong_config_set,libhwjpeg,HWJPEG_ANDROID_VERSION,$(BOARD_HWJPEG_ANDROID_
 BUILD_BROKEN_DUP_RULES := true
 BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
 
+# YAAP healthd reads battery/current_now in mA on Samsung battery_v2.
+# Its charging-current field and the lock screen expect microamps.
+TARGET_CHARGE_RATE_MULTIPLIER := 1000
+
 # Camera
 ifneq ($(TARGET_DEVICE),a10)
 $(call soong_config_set,exynos7885CameraVars,extra_ids,50)
