@@ -1,0 +1,170 @@
+From 28a1e7aaa54edc2c8ca16403f293f0ef9989f987 Mon Sep 17 00:00:00 2001
+From: YAAP patch <yaap-patch@localhost>
+Date: Mon, 21 Dec 2026 11:13:38 +0330
+Subject: [PATCH] SystemUI: apply YAAP layout choices to three-button
+ navigation
+
+The phone uses SystemUI for its navigation bar when taskbar unification is disabled. Observe the same per-user layout setting as Launcher3 and reuse the inflater's change detection and button dispatchers. Keep the original resource for Normal, leave gesture navigation alone and preserve the physical side of the button cluster when the user inverts the order.
+---
+ packages/SystemUI/res/values/config.xml       |  4 ++
+ .../NavigationModeController.java             | 14 +++++++
+ .../views/NavigationBarInflaterView.java      | 40 +++++++++++++++++--
+ 3 files changed, 54 insertions(+), 4 deletions(-)
+
+diff --git a/packages/SystemUI/res/values/config.xml b/packages/SystemUI/res/values/config.xml
+index 2f3be52..0deb6f8 100644
+--- a/packages/SystemUI/res/values/config.xml
++++ b/packages/SystemUI/res/values/config.xml
+@@ -364,6 +364,10 @@
+ 
+     <!-- Nav bar button default ordering/layout -->
+     <string name="config_navBarLayout" translatable="false">left[.6W],back[1WC];home;recent[1WC],right[.6W]</string>
++    <!-- Keep the contextual button at the edge, including when the keys lean. -->
++    <string name="config_navBarLayoutCompact" translatable="false">left;back,home,recent;right</string>
++    <string name="config_navBarLayoutStart" translatable="false">left,back,home,recent;;right</string>
++    <string name="config_navBarLayoutEnd" translatable="false">left;;back,home,recent,right</string>
+     <string name="config_navBarLayoutQuickstep" translatable="false">back[1.7WC];home;contextual[1.7WC]</string>
+     <string name="config_navBarLayoutHandle" translatable="false">back[70AC];home_handle;ime_switcher[70AC]</string>
+ 
+diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/NavigationModeController.java b/packages/SystemUI/src/com/android/systemui/navigationbar/NavigationModeController.java
+index d1b517d..ed171a9 100644
+--- a/packages/SystemUI/src/com/android/systemui/navigationbar/NavigationModeController.java
++++ b/packages/SystemUI/src/com/android/systemui/navigationbar/NavigationModeController.java
+@@ -68,6 +68,7 @@ public class NavigationModeController implements Dumpable {
+     public interface ModeChangedListener {
+         void onNavigationModeChanged(int mode);
+         default void onNavBarLayoutInverseChanged(boolean inverse) {}
++        default void onNavBarLayoutChanged() {}
+         default void onNavigationHeightChanged() {}
+     }
+ 
+@@ -151,6 +152,14 @@ public class NavigationModeController implements Dumpable {
+                             shouldInvertNavBarLayout()));
+                 }
+             }, UserHandle.USER_ALL);
++        mSystemSettings.registerContentObserverForUserSync(
++            Settings.System.NAVBAR_LAYOUT_MODE,
++            new ContentObserver(mainHandler) {
++                @Override
++                public void onChange(boolean selfChange) {
++                    mListeners.forEach(ModeChangedListener::onNavBarLayoutChanged);
++                }
++            }, UserHandle.USER_ALL);
+         mSystemSettings.registerContentObserverForUserSync(
+             Settings.System.BACK_GESTURE_HEIGHT,
+             new ContentObserver(mainHandler) {
+@@ -227,6 +236,11 @@ public class NavigationModeController implements Dumpable {
+         }
+     }
+ 
++    public int getNavBarLayoutMode() {
++        return mSystemSettings.getIntForUser(
++                Settings.System.NAVBAR_LAYOUT_MODE, 0, UserHandle.USER_CURRENT);
++    }
++
+     public boolean shouldInvertNavBarLayout() {
+         return mSystemSettings.getIntForUser(
+                 Settings.System.NAVIGATION_BAR_INVERSE, 0, UserHandle.USER_CURRENT) == 1;
+diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBarInflaterView.java b/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBarInflaterView.java
+index e7a24fd..b97a1c7 100644
+--- a/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBarInflaterView.java
++++ b/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBarInflaterView.java
+@@ -99,6 +99,14 @@ public class NavigationBarInflaterView extends FrameLayout {
+             }
+         }
+ 
++        @Override
++        public void onNavBarLayoutChanged() {
++            NavigationBarInflaterView self = mSelf.get();
++            if (self != null && self.mNavBarMode == NAV_BAR_MODE_3BUTTON) {
++                self.onLikelyDefaultLayoutChange();
++            }
++        }
++
+         @Override
+         public void onNavBarLayoutInverseChanged(boolean inverse) {
+             NavigationBarInflaterView self = mSelf.get();
+@@ -109,6 +117,7 @@ public class NavigationBarInflaterView extends FrameLayout {
+     }
+ 
+     private final Listener mListener;
++    private final NavigationModeController mModeController;
+ 
+     protected LayoutInflater mLayoutInflater;
+     protected LayoutInflater mLandscapeInflater;
+@@ -135,9 +144,9 @@ public class NavigationBarInflaterView extends FrameLayout {
+         createInflaters();
+         mOverviewProxyService = Dependency.get(OverviewProxyService.class);
+         mListener = new Listener(this);
+-        final NavigationModeController controller = Dependency.get(NavigationModeController.class);
+-        mNavBarMode = Dependency.get(NavigationModeController.class).addListener(mListener);
+-        mNavBarLayoutInverse = controller.shouldInvertNavBarLayout();
++        mModeController = Dependency.get(NavigationModeController.class);
++        mNavBarMode = mModeController.addListener(mListener);
++        mNavBarLayoutInverse = mModeController.shouldInvertNavBarLayout();
+         updateLayoutInversion();
+     }
+ 
+@@ -175,6 +184,22 @@ public class NavigationBarInflaterView extends FrameLayout {
+                 : mOverviewProxyService.shouldShowSwipeUpUI()
+                         ? R.string.config_navBarLayoutQuickstep
+                         : R.string.config_navBarLayout;
++        if (mNavBarMode == NAV_BAR_MODE_3BUTTON
++                && defaultResource == R.string.config_navBarLayout) {
++            final int mode = mModeController.getNavBarLayoutMode();
++            // Values match navbar_layout_values in Settings. Keep the default overlay for 0.
++            if (mode == 1) {
++                return getContext().getString(R.string.config_navBarLayoutCompact);
++            }
++            if (mode == 2 || mode == 3) {
++                // Inversion flips the entire row. Keep the cluster on the requested side.
++                final boolean rtl = getResources().getConfiguration().getLayoutDirection()
++                        == LAYOUT_DIRECTION_RTL;
++                final boolean leanStart = (mode == 2) ^ rtl ^ mNavBarLayoutInverse;
++                return getContext().getString(leanStart
++                        ? R.string.config_navBarLayoutStart : R.string.config_navBarLayoutEnd);
++            }
++        }
+         return getContext().getString(defaultResource);
+     }
+ 
+@@ -188,6 +213,7 @@ public class NavigationBarInflaterView extends FrameLayout {
+         mNavBarLayoutInverse = inverse;
+         if (mNavBarMode != NAV_BAR_MODE_3BUTTON) return;
+         updateLayoutInversion();
++        onLikelyDefaultLayoutChange();
+     }
+ 
+     private void updateLayoutInversion() {
+@@ -204,7 +230,7 @@ public class NavigationBarInflaterView extends FrameLayout {
+ 
+     @Override
+     protected void onDetachedFromWindow() {
+-        Dependency.get(NavigationModeController.class).removeListener(mListener);
++        mModeController.removeListener(mListener);
+         super.onDetachedFromWindow();
+     }
+ 
+@@ -212,6 +238,9 @@ public class NavigationBarInflaterView extends FrameLayout {
+     public void onConfigurationChanged(Configuration newConfig) {
+         super.onConfigurationChanged(newConfig);
+         updateLayoutInversion();
++        if (mNavBarMode == NAV_BAR_MODE_3BUTTON) {
++            onLikelyDefaultLayoutChange();
++        }
+     }
+ 
+     public void onLikelyDefaultLayoutChange() {
+@@ -521,6 +550,9 @@ public class NavigationBarInflaterView extends FrameLayout {
+     }
+ 
+     private void clearViews() {
++        // Accessibility traversal must not link to buttons in the previous layout.
++        mLastPortrait = null;
++        mLastLandscape = null;
+         clearDispatcherViews();
+         clearAllChildren(mHorizontal.findViewById(R.id.nav_buttons));
+         clearAllChildren(mVertical.findViewById(R.id.nav_buttons));
+-- 
+2.56.1
+
