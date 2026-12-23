@@ -1,0 +1,67 @@
+From 1190dcf561e68ecc4fc991fbedd56644c62c42f1 Mon Sep 17 00:00:00 2001
+From: shahed <jamshidalinezhadian@gmail.com>
+Date: Sun, 20 Dec 2026 03:39:41 +0330
+Subject: [PATCH] wifi: check station SAE support before disabling PSK
+
+A mixed PSK/SAE scan and an auto-added SAE security parameter do not
+establish that a station can use SAE. On the A30 the driver does not
+advertise SAE, and saving PSK as disabled leaves no candidate at boot.
+
+Adapt the station capability check in LineageOS 23.2 WifiConfigManager
+to the Android 15 feature API. Only guard the WPA3-Personal indication.
+Do not reset previously disabled profiles or change WPA3-only networks.
+Add regression coverage alongside the existing SAE-capable case.
+---
+ .../server/wifi/WifiConfigManager.java        |  6 +++++-
+ .../server/wifi/WifiConfigManagerTest.java    | 20 +++++++++++++++++++
+ 2 files changed, 25 insertions(+), 1 deletion(-)
+
+diff --git a/service/java/com/android/server/wifi/WifiConfigManager.java b/service/java/com/android/server/wifi/WifiConfigManager.java
+index b476fe0..8940b07 100644
+--- a/service/java/com/android/server/wifi/WifiConfigManager.java
++++ b/service/java/com/android/server/wifi/WifiConfigManager.java
+@@ -4199,8 +4199,12 @@ public class WifiConfigManager {
+         }
+         WifiConfiguration copy = new WifiConfiguration(config);
+         boolean changed = false;
++        // An auto-added SAE entry can exist on a PSK-only station. Do not
++        // disable its only usable authentication method on a mixed AP.
+         if (0 != (indicationBit & WifiMonitor.TDI_USE_WPA3_PERSONAL)
+-                && config.isSecurityType(WifiConfiguration.SECURITY_TYPE_SAE)) {
++                && config.isSecurityType(WifiConfiguration.SECURITY_TYPE_SAE)
++                && mWifiInjector.getActiveModeWarden().getPrimaryClientModeManager()
++                        .getSupportedFeatures().get(WifiManager.WIFI_FEATURE_WPA3_SAE)) {
+             config.setSecurityParamsEnabled(WifiConfiguration.SECURITY_TYPE_PSK, false);
+             changed = true;
+         }
+diff --git a/service/tests/wifitests/src/com/android/server/wifi/WifiConfigManagerTest.java b/service/tests/wifitests/src/com/android/server/wifi/WifiConfigManagerTest.java
+index 75f044f..5cbb98e 100644
+--- a/service/tests/wifitests/src/com/android/server/wifi/WifiConfigManagerTest.java
++++ b/service/tests/wifitests/src/com/android/server/wifi/WifiConfigManagerTest.java
+@@ -7254,6 +7254,26 @@ public class WifiConfigManagerTest extends WifiBaseTest {
+                 WifiMonitor.TDI_USE_WPA3_PERSONAL);
+     }
+ 
++    /** A PSK-only station must keep PSK even if SAE was added automatically. */
++    @Test
++    public void testWpa3PersonalTransitionDisableWithoutSaeSupport() {
++        when(mPrimaryClientModeManager.getSupportedFeatures()).thenReturn(new BitSet());
++        NetworkUpdateResult result = verifyAddNetworkToWifiConfigManager(
++                WifiConfigurationTestUtil.createPskNetwork());
++        int id = result.getNetworkId();
++        WifiConfiguration before = mWifiConfigManager.getConfiguredNetwork(id);
++        assertTrue(before.getSecurityParams(WifiConfiguration.SECURITY_TYPE_SAE)
++                .isAddedByAutoUpgrade());
++        assertTrue(before.getSecurityParams(WifiConfiguration.SECURITY_TYPE_PSK).isEnabled());
++        mWifiConfigManager.addOnNetworkUpdateListener(mListener);
++
++        mWifiConfigManager.updateNetworkTransitionDisable(id, WifiMonitor.TDI_USE_WPA3_PERSONAL);
++
++        WifiConfiguration after = mWifiConfigManager.getConfiguredNetwork(id);
++        assertTrue(after.getSecurityParams(WifiConfiguration.SECURITY_TYPE_PSK).isEnabled());
++        verify(mListener, never()).onSecurityParamsUpdate(any(), any());
++    }
++
+     /**
+      * Verify Transition Disable Indication for WPA2/WPA3 Enterprise configuration.
+      */
