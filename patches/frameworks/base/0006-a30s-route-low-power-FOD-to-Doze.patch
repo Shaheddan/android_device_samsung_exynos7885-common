@@ -1,0 +1,144 @@
+From 48dd403d7715729f5feefc03fb9909d47c0664d2 Mon Sep 17 00:00:00 2001
+From: Exynos7885 maintainers <exynos7885@localhost>
+Date: Wed, 23 Dec 2026 15:18:57 +0330
+Subject: [PATCH] A30s: route IST4050 fingerprint gestures through the doze
+ pulse path
+
+Consume only the internal low-power gesture on a30s. Use the actual panel gesture ID and require the current user to opt in. Keep biometric authentication and proximity handling in SystemUI.
+---
+ .../display/AmbientDisplayConfiguration.java  |  5 +++
+ .../android/systemui/doze/DozeTriggers.java   | 37 +++++++++++++++++++
+ .../server/policy/PhoneWindowManager.java     | 37 +++++++++++++++++++
+ 3 files changed, 79 insertions(+)
+
+diff --git a/core/java/android/hardware/display/AmbientDisplayConfiguration.java b/core/java/android/hardware/display/AmbientDisplayConfiguration.java
+index 07b1886..431e738 100644
+--- a/core/java/android/hardware/display/AmbientDisplayConfiguration.java
++++ b/core/java/android/hardware/display/AmbientDisplayConfiguration.java
+@@ -186,6 +186,11 @@ public class AmbientDisplayConfiguration {
+ 
+     /** @hide */
+     public boolean screenOffUdfpsEnabled(int user) {
++        // This panel uses a hardware gesture, not a SensorManager trigger.
++        // Keep the opt-in per user and never infer it from AOD being enabled.
++        if ("a30s".equals(android.os.Build.DEVICE)) {
++            return boolSetting(SCREEN_OFF_UNLOCK_UDFPS_ENABLED, user, 0);
++        }
+         return !TextUtils.isEmpty(udfpsLongPressSensorType())
+                 && ((mScreenOffUdfpsAvailable && Flags.screenOffUnlockUdfps())
+                 && mContext.getResources().getBoolean(R.bool.config_screen_off_udfps_default_on)
+diff --git a/packages/SystemUI/src/com/android/systemui/doze/DozeTriggers.java b/packages/SystemUI/src/com/android/systemui/doze/DozeTriggers.java
+index d73e3d1..46084d8 100644
+--- a/packages/SystemUI/src/com/android/systemui/doze/DozeTriggers.java
++++ b/packages/SystemUI/src/com/android/systemui/doze/DozeTriggers.java
+@@ -538,7 +538,39 @@ public class DozeTriggers implements DozeMachine.Part {
+         mDozeSensors.setListening(mWantSensors, mWantTouchScreenSensors, mInAod);
+     }
+ 
++    private static final String A30S_FOD = "com.android.systemui.action.A30S_FOD_PRESS";
++    private boolean mA30sRegistered;
++    private int mA30sPressCount;
++    private final BroadcastReceiver mA30sFodReceiver = new BroadcastReceiver() {
++        @Override
++        public void onReceive(Context context, Intent intent) {
++            if (!mA30sRegistered || !A30S_FOD.equals(intent.getAction())) return;
++            final long when = intent.getLongExtra("elapsed", -1);
++            final long age = android.os.SystemClock.elapsedRealtime() - when;
++            if (when < 0 || age < 0 || age > 750 || mMachine.isExecutingTransition()) return;
++            final DozeMachine.State state = mMachine.getState();
++            if (state != DozeMachine.State.DOZE && state != DozeMachine.State.DOZE_AOD) return;
++            final int user = mSelectedUserInteractor.getSelectedUserId();
++            if (!mConfig.screenOffUdfpsEnabled(user) || !mAuthController.isUdfpsEnrolled(user)
++                    || mDozeHost.isPulsePending()) return;
++            final android.graphics.Point center = mAuthController.getUdfpsLocation();
++            final float radius = mAuthController.getUdfpsRadius();
++            if (center == null || radius <= 0) return;
++            // Keep the standard proximity check, pulse, display-ready callback,
++            // fingerprint authentication, lockout and timed finger-up handling.
++            mA30sPressCount++;
++            onSensor(DozeLog.REASON_SENSOR_UDFPS_LONG_PRESS, false, center.x, center.y,
++                    new float[] {center.x, center.y, 0f, radius, radius});
++        }
++    };
++
+     private void registerCallbacks() {
++        if (!mA30sRegistered && "a30s".equals(android.os.Build.DEVICE)) {
++            mBroadcastDispatcher.registerReceiver(mA30sFodReceiver, new IntentFilter(A30S_FOD),
++                    mContext.getMainExecutor(), android.os.UserHandle.SYSTEM,
++                    Context.RECEIVER_NOT_EXPORTED, android.Manifest.permission.STATUS_BAR_SERVICE);
++            mA30sRegistered = true;
++        }
+         mBroadcastReceiver.register(mBroadcastDispatcher);
+         mDockManager.addListener(mDockEventListener);
+         mDozeHost.addCallback(mHostCallback);
+@@ -546,6 +578,10 @@ public class DozeTriggers implements DozeMachine.Part {
+     }
+ 
+     private void unregisterCallbacks() {
++        if (mA30sRegistered) {
++            mA30sRegistered = false;
++            mBroadcastDispatcher.unregisterReceiver(mA30sFodReceiver);
++        }
+         mBroadcastReceiver.unregister(mBroadcastDispatcher);
+         mDozeHost.removeCallback(mHostCallback);
+         mDockManager.removeListener(mDockEventListener);
+@@ -707,6 +743,7 @@ public class DozeTriggers implements DozeMachine.Part {
+     @Override
+     public void dump(PrintWriter pw) {
+         pw.println(" mAodInterruptRunnable=" + mAodInterruptRunnable);
++        if (mA30sRegistered) pw.println(" mA30sPressCount=" + mA30sPressCount);
+ 
+         pw.print(" notificationPulseTime=");
+         pw.println(Formatter.formatShortElapsedTime(mContext, mNotificationPulseTime));
+diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+index 3ae86c3..a1aadee 100644
+--- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
++++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+@@ -4578,10 +4578,47 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         return am.isMusicActive();
+     }
+ 
++    // Reading scrub_pos consumes the gesture. Do it once per key pair, off the
++    // input thread. The FOD firmware supplies an ID, not contact coordinates.
++    private void dispatchA30sFod(long when) {
++        if (android.os.SystemClock.elapsedRealtime() - when > 500) return;
++        try (java.io.BufferedReader reader = new java.io.BufferedReader(
++                new java.io.FileReader("/sys/devices/virtual/sec/tsp/scrub_pos"))) {
++            String value = reader.readLine();
++            // IST40xx 0x0f is a normal/long press. 0x10 and 0x11 are release/out.
++            if (value == null || !value.startsWith("15 ")) return;
++        } catch (java.io.IOException | SecurityException e) {
++            android.util.Slog.w(TAG, "A30s UDFPS gesture unavailable", e);
++            return;
++        }
++        mContext.sendBroadcastAsUser(new android.content.Intent(
++                "com.android.systemui.action.A30S_FOD_PRESS")
++                .setPackage("com.android.systemui")
++                .addFlags(android.content.Intent.FLAG_RECEIVER_REGISTERED_ONLY
++                        | android.content.Intent.FLAG_RECEIVER_FOREGROUND)
++                .putExtra("elapsed", when), android.os.UserHandle.SYSTEM);
++    }
++
+     // TODO(b/117479243): handle it in InputPolicy
+     /** {@inheritDoc} */
+     @Override
+     public int interceptKeyBeforeQueueing(KeyEvent event, int policyFlags) {
++        // A30s IST4050 reports both edges and unrelated gestures as scan 455.
++        // Consume only the built-in panel's low-power key, never make it WAKEUP.
++        if (event.getScanCode() == 0x1c7 && "a30s".equals(android.os.Build.DEVICE)
++                && (policyFlags & WindowManagerPolicy.FLAG_INJECTED) == 0) {
++            final android.view.InputDevice panel = event.getDevice();
++            if (panel != null && !panel.isExternal() && !panel.isVirtual()
++                    && "sec_touchscreen".equals(panel.getName())) {
++                if (mSystemBooted && event.getAction() == KeyEvent.ACTION_DOWN
++                        && event.getRepeatCount() == 0) {
++                    final long when = android.os.SystemClock.elapsedRealtime();
++                    com.android.internal.os.BackgroundThread.getHandler().post(
++                            () -> dispatchA30sFod(when));
++                }
++                return 0;
++            }
++        }
+         final int keyCode = event.getKeyCode();
+         final boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+         boolean isWakeKey = (policyFlags & WindowManagerPolicy.FLAG_WAKE) != 0
