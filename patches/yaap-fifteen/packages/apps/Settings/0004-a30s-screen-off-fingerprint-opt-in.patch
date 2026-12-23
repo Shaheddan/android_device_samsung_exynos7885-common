@@ -1,0 +1,52 @@
+From 7eb930ab2adf9c5fb9aa3b55b57c76046ecfdecb Mon Sep 17 00:00:00 2001
+From: Exynos7885 maintainers <exynos7885@localhost>
+Date: Wed, 23 Dec 2026 15:18:56 +0330
+Subject: [PATCH] Settings: expose the A30s optical screen-off fingerprint
+ opt-in
+
+Match the framework default, write the requested state and check the stored value. Keep the existing enrollment and administrator checks.
+---
+ .../biometrics/fingerprint/FingerprintSettings.java        | 7 +++++++
+ ...ntSettingsScreenOffUnlockUdfpsPreferenceController.java | 4 +++-
+ 2 files changed, 10 insertions(+), 1 deletion(-)
+
+diff --git a/src/com/android/settings/biometrics/fingerprint/FingerprintSettings.java b/src/com/android/settings/biometrics/fingerprint/FingerprintSettings.java
+index d8a14f1..4f5ed08 100644
+--- a/src/com/android/settings/biometrics/fingerprint/FingerprintSettings.java
++++ b/src/com/android/settings/biometrics/fingerprint/FingerprintSettings.java
+@@ -603,6 +603,8 @@ public class FingerprintSettings extends SubSettings {
+         }
+ 
+         private boolean isUltrasnoicUdfps() {
++            // The A30s optical panel has its own low-power FOD press signal.
++            if ("a30s".equals(android.os.Build.DEVICE) && isUdfps()) return true;
+             // b/368465560 Gate either ultrasonic or optical UDFPS if the power do not optimized
+             if (!screenOffUnlockPowerOptimization()) {
+                 return false;
+@@ -766,6 +768,11 @@ public class FingerprintSettings extends SubSettings {
+                     mScreenOffUnlockUdfpsPreferenceController.isChecked());
+             mScreenOffUnlockUdfpsPreference.setOnPreferenceChangeListener(
+                     (preference, newValue) -> {
++                        if ("a30s".equals(android.os.Build.DEVICE)) {
++                            final boolean enabled = Boolean.TRUE.equals(newValue);
++                            return mScreenOffUnlockUdfpsPreferenceController.setChecked(enabled)
++                                    && mScreenOffUnlockUdfpsPreferenceController.isChecked() == enabled;
++                        }
+                         final boolean isChecked = ((TwoStatePreference) preference).isChecked();
+                         mScreenOffUnlockUdfpsPreferenceController.setChecked(!isChecked);
+                         return true;
+diff --git a/src/com/android/settings/biometrics/fingerprint/FingerprintSettingsScreenOffUnlockUdfpsPreferenceController.java b/src/com/android/settings/biometrics/fingerprint/FingerprintSettingsScreenOffUnlockUdfpsPreferenceController.java
+index 5c32d90..b1fd444 100644
+--- a/src/com/android/settings/biometrics/fingerprint/FingerprintSettingsScreenOffUnlockUdfpsPreferenceController.java
++++ b/src/com/android/settings/biometrics/fingerprint/FingerprintSettingsScreenOffUnlockUdfpsPreferenceController.java
+@@ -58,7 +58,9 @@ public class FingerprintSettingsScreenOffUnlockUdfpsPreferenceController
+         } else if (getRestrictingAdmin() != null) {
+             return false;
+         }
+-        final boolean defEnabled = mContext.getResources().getBoolean(
++        // Match AmbientDisplayConfiguration: A30s users explicitly opt in.
++        final boolean defEnabled = !"a30s".equals(android.os.Build.DEVICE)
++                && mContext.getResources().getBoolean(
+                 com.android.internal.R.bool.config_screen_off_udfps_enabled);
+         final int value = Settings.Secure.getIntForUser(
+                 mContext.getContentResolver(),

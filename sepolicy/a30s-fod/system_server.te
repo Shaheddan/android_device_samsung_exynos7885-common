@@ -1,0 +1,4 @@
+# Samsung scrub_pos is read-to-clear. No access to panel commands or input nodes.
+type vendor_sysfs_a30s_gesture, fs_type, sysfs_type, r_fs_type;
+allow system_server sysfs_sec_touchscreen:dir search;
+allow system_server vendor_sysfs_a30s_gesture:file { getattr open read };
