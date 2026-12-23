@@ -1,0 +1,128 @@
+From 7cf7568352af5055cbfaa46f6ce6daa1ef358928 Mon Sep 17 00:00:00 2001
+From: Exynos7885 maintainers <exynos7885@localhost>
+Date: Wed, 23 Dec 2026 15:18:56 +0330
+Subject: [PATCH] SystemUI: apply crDroid three-button layouts and inversion
+
+Use the secure per-user preferences already exposed by LegacyNavigationSettings. Leave Quickstep and gesture layouts unchanged.
+---
+ .../NavigationModeController.java             | 24 ++++++++++++
+ .../views/NavigationBarInflaterView.java      | 39 ++++++++++++++++++-
+ 2 files changed, 62 insertions(+), 1 deletion(-)
+
+diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/NavigationModeController.java b/packages/SystemUI/src/com/android/systemui/navigationbar/NavigationModeController.java
+index cf66e15..c9c92b4 100644
+--- a/packages/SystemUI/src/com/android/systemui/navigationbar/NavigationModeController.java
++++ b/packages/SystemUI/src/com/android/systemui/navigationbar/NavigationModeController.java
+@@ -61,6 +61,7 @@ public class NavigationModeController implements Dumpable {
+ 
+     public interface ModeChangedListener {
+         void onNavigationModeChanged(int mode);
++        default void onButtonLayoutChanged() {}
+     }
+ 
+     private final Context mContext;
+@@ -108,6 +109,19 @@ public class NavigationModeController implements Dumpable {
+         mCurrentUserContext = context;
+         mUserTracker = userTracker;
+         mUserTracker.addCallback(mUserTrackerCallback, mainExecutor);
++        final android.database.ContentObserver layoutObserver =
++                new android.database.ContentObserver(new android.os.Handler(context.getMainLooper())) {
++                    @Override
++                    public void onChange(boolean selfChange) {
++                        for (ModeChangedListener listener : new ArrayList<>(mListeners)) {
++                            listener.onButtonLayoutChanged();
++                        }
++                    }
++                };
++        for (String setting : new String[] {Secure.NAVBAR_LAYOUT_MODE, Secure.NAVBAR_INVERSE_LAYOUT}) {
++            context.getContentResolver().registerContentObserver(
++                    Secure.getUriFor(setting), false, layoutObserver, UserHandle.USER_ALL);
++        }
+         mOverlayManager = IOverlayManager.Stub.asInterface(
+                 ServiceManager.getService(Context.OVERLAY_SERVICE));
+         mUiBgExecutor = uiBgExecutor;
+@@ -150,6 +164,16 @@ public class NavigationModeController implements Dumpable {
+         Trace.endSection();
+     }
+ 
++    public int getButtonLayoutMode() {
++        return Secure.getIntForUser(mContext.getContentResolver(), Secure.NAVBAR_LAYOUT_MODE,
++                0, mUserTracker.getUserId());
++    }
++
++    public boolean areButtonsInverted() {
++        return Secure.getIntForUser(mContext.getContentResolver(), Secure.NAVBAR_INVERSE_LAYOUT,
++                0, mUserTracker.getUserId()) == 1;
++    }
++
+     public int addListener(ModeChangedListener listener) {
+         mListeners.add(listener);
+         return getCurrentInteractionMode(mCurrentUserContext);
+diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBarInflaterView.java b/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBarInflaterView.java
+index 96b730c..d62d355 100644
+--- a/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBarInflaterView.java
++++ b/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBarInflaterView.java
+@@ -90,6 +90,14 @@ public class NavigationBarInflaterView extends FrameLayout {
+             mSelf = new WeakReference<>(self);
+         }
+ 
++        @Override
++        public void onButtonLayoutChanged() {
++            NavigationBarInflaterView self = mSelf.get();
++            if (self != null && self.mNavBarMode == NAV_BAR_MODE_3BUTTON) {
++                self.onLikelyDefaultLayoutChange();
++            }
++        }
++
+         @Override
+         public void onNavigationModeChanged(int mode) {
+             NavigationBarInflaterView self = mSelf.get();
+@@ -162,11 +170,38 @@ public class NavigationBarInflaterView extends FrameLayout {
+                 : mOverviewProxyService.shouldShowSwipeUpUI()
+                         ? R.string.config_navBarLayoutQuickstep
+                         : R.string.config_navBarLayout;
+-        return getContext().getString(defaultResource);
++        String layout = getContext().getString(defaultResource);
++        if (mNavBarMode != NAV_BAR_MODE_3BUTTON || defaultResource != R.string.config_navBarLayout) {
++            return layout;
++        }
++        final NavigationModeController controller = Dependency.get(NavigationModeController.class);
++        final int mode = controller.getButtonLayoutMode();
++        if (mode == 1) {
++            layout = "left;back,home,recent;right";
++        } else if (mode == 2 || mode == 3) {
++            // Left/right are physical sides. ReverseLinearLayout already handles RTL.
++            boolean rtl = getResources().getConfiguration().getLayoutDirection() == LAYOUT_DIRECTION_RTL;
++            layout = (mode == 2) ^ rtl ? "left,back,home,recent;;right" : "left;;back,home,recent,right";
++        }
++        // Swap only the two button IDs. Keep all widths and contextual slots intact.
++        if (controller.areButtonsInverted()) {
++            layout = layout.replace("recent", "#RECENTS#").replace("back", "recent")
++                    .replace("#RECENTS#", "back");
++        }
++        return layout;
+     }
+ 
+     private void onNavigationModeChanged(int mode) {
+         mNavBarMode = mode;
++        if (mHorizontal != null) onLikelyDefaultLayoutChange();
++    }
++
++    @Override
++    public void onConfigurationChanged(Configuration newConfig) {
++        super.onConfigurationChanged(newConfig);
++        if (mHorizontal != null && mNavBarMode == NAV_BAR_MODE_3BUTTON) {
++            onLikelyDefaultLayoutChange();
++        }
+     }
+ 
+     @Override
+@@ -482,6 +517,8 @@ public class NavigationBarInflaterView extends FrameLayout {
+     }
+ 
+     private void clearViews() {
++        mLastPortrait = null;
++        mLastLandscape = null;
+         clearDispatcherViews();
+         clearAllChildren(mHorizontal.findViewById(R.id.nav_buttons));
+         clearAllChildren(mVertical.findViewById(R.id.nav_buttons));

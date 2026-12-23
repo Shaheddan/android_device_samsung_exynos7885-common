@@ -1,0 +1,76 @@
+From ccb5a406d048ea19e0ca853cd8b901a4feaa2ec1 Mon Sep 17 00:00:00 2001
+From: Exynos7885 maintainers <exynos7885@localhost>
+Date: Wed, 23 Dec 2026 15:18:56 +0330
+Subject: [PATCH] healthd: normalize Exynos7885 battery current units
+
+Enable only through the board Soong variable. Do not rescale current_max or voltage.
+---
+ healthd/Android.bp         | 17 ++++++++++++++++-
+ healthd/BatteryMonitor.cpp | 10 ++++++++++
+ 2 files changed, 26 insertions(+), 1 deletion(-)
+
+diff --git a/healthd/Android.bp b/healthd/Android.bp
+index 7eb6edd..e33bfff 100644
+--- a/healthd/Android.bp
++++ b/healthd/Android.bp
+@@ -2,6 +2,21 @@ package {
+     default_applicable_licenses: ["Android-Apache-2.0"],
+ }
+ 
++soong_config_module_type {
++    name: "exynos7885_battery_defaults",
++    module_type: "cc_defaults",
++    config_namespace: "exynos7885_health",
++    bool_variables: ["current_in_ma"],
++    properties: ["cflags"],
++}
++
++exynos7885_battery_defaults {
++    name: "exynos7885_battery_units",
++    soong_config_variables: {
++        current_in_ma: { cflags: ["-DEXYNOS7885_CURRENT_IN_MA"] },
++    },
++}
++
+ cc_defaults {
+     name: "libbatterymonitor_defaults",
+     cflags: [
+@@ -76,7 +91,7 @@ cc_library_headers {
+ 
+ cc_library_static {
+     name: "libbatterymonitor",
+-    defaults: ["libbatterymonitor_defaults"],
++    defaults: ["libbatterymonitor_defaults", "exynos7885_battery_units"],
+     srcs: ["BatteryMonitor.cpp"],
+     static_libs: [
+         "android.hardware.health-V4-ndk",
+diff --git a/healthd/BatteryMonitor.cpp b/healthd/BatteryMonitor.cpp
+index 1e5233a..9550d55 100644
+--- a/healthd/BatteryMonitor.cpp
++++ b/healthd/BatteryMonitor.cpp
+@@ -22,6 +22,7 @@
+ #include <dirent.h>
+ #include <errno.h>
+ #include <fcntl.h>
++#include <limits.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <sys/types.h>
+@@ -522,8 +523,17 @@ void BatteryMonitor::updateValues(void) {
+                     KLOG_WARNING(LOG_TAG, "%s: Unknown power supply type\n",
+                                  mChargerNames[i].c_str());
+             }
++#ifdef EXYNOS7885_CURRENT_IN_MA
++            // crDroid samples battery/current_now here, not the charger's current_max.
++            // Convert the signed mA value once before calculating power (voltage is uV).
++            const int64_t rawMa = access(SYSFS_BATTERY_CURRENT, R_OK) == 0
++                    ? getIntField(String8(SYSFS_BATTERY_CURRENT)) : 0;
++            const int64_t ua = (rawMa < 0 ? -rawMa : rawMa) * 1000;
++            const int ChargingCurrent = ua <= INT_MAX ? static_cast<int>(ua) : 0;
++#else
+             int ChargingCurrent =
+                   (access(SYSFS_BATTERY_CURRENT, R_OK) == 0) ? abs(getIntField(String8(SYSFS_BATTERY_CURRENT))) : 0;
++#endif
+ 
+             int ChargingVoltage =
+                   (access(SYSFS_BATTERY_VOLTAGE, R_OK) == 0) ? getIntField(String8(SYSFS_BATTERY_VOLTAGE)) :
